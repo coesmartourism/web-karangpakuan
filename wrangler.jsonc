@@ -29,7 +29,9 @@
 		{
 			"binding": "DB",
 			"database_name": "db-karangpakuan",
-			"database_id": "8183e1f6-2c1c-4417-90f0-724dd7afe296"
+			"database_id": "8183e1f6-2c1c-4417-90f0-724dd7afe296",
+			"migrations_dir": "src/db/migrations",
+			"migrations_pattern": "src/db/migrations/*/migration.sql"
 		}
 	],
 	"r2_buckets": [

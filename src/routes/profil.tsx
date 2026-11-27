@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
+import { asc, desc } from 'drizzle-orm'
 import {
   Sparkles,
   Compass,
@@ -13,27 +14,14 @@ import {
   ChevronDown,
 } from 'lucide-react'
 import { PageHero } from '../components/PageHero'
-import { getDB } from '../lib/db'
+import { getDrizzle } from '../db'
+import { villageMission, villageProfile, villageVision } from '../db/schema'
 
-interface ProfilImagesRow {
-  image_profil_singkat: string | null
-  image_sejarah: string | null
-  image_pokdarwis: string | null
-  whatsapp_1: string | null
-}
-
-interface VisiRow {
-  periode: string
-  judul_visi: string
-  kutipan: string
-  pilar_json: string
-}
-
-interface MisiRow {
+interface MisiItem {
   id: number
-  nomor_urut: number
-  judul: string
-  deskripsi: string
+  sortOrder: number
+  title: string
+  description: string
 }
 
 export interface PilarItem {
@@ -87,86 +75,106 @@ const defaultPilarBerkah: PilarItem[] = [
   },
 ]
 
-const defaultMisiList: MisiRow[] = [
+const defaultMisiList: MisiItem[] = [
   {
     id: 1,
-    nomor_urut: 1,
-    judul: 'Tata Kelola Pemerintahan & Pelayanan',
-    deskripsi:
+    sortOrder: 1,
+    title: 'Tata Kelola Pemerintahan & Pelayanan',
+    description:
       'Menciptakan tata kelola pemerintahan yang baik (good governance) dan bersih (clean governance) berdasarkan demokratisasi, transparansi, penegakan hukum, berkeadilan, kesetaraan gender, dan mengutamakan pelayanan kepada masyarakat.',
   },
   {
     id: 2,
-    nomor_urut: 2,
-    judul: 'Efektivitas Pelayanan Publik',
-    deskripsi:
+    sortOrder: 2,
+    title: 'Efektivitas Pelayanan Publik',
+    description:
       'Meningkatkan pelayanan publik (Administrasi Kependudukan, Pertanahan, Pendidikan, Kesehatan) kepada masyarakat Desa secara efektif dan efisien.',
   },
   {
     id: 3,
-    nomor_urut: 3,
-    judul: 'SDM & Kelembagaan Masyarakat',
-    deskripsi:
+    sortOrder: 3,
+    title: 'SDM & Kelembagaan Masyarakat',
+    description:
       'Meningkatkan kualitas Sumber Daya Manusia dan Fasilitas Lembaga Kemasyarakatan Desa (LPM, RT, RW, Karangtaruna, Masyarakat Adat, MUI Desa, Dewan Masjid Desa, Linmas, PKK, Posyandu, KWT, Gapoktan) sebagai lembaga mitra pemerintah Desa dalam rangka membangun Desa Karangpakuan.',
   },
   {
     id: 4,
-    nomor_urut: 4,
-    judul: 'Infrastruktur & Lingkungan Berkelanjutan',
-    deskripsi:
+    sortOrder: 4,
+    title: 'Infrastruktur & Lingkungan Berkelanjutan',
+    description:
       'Meningkatkan pembangunan infrastruktur Desa untuk meningkatkan kesejahteraan masyarakat serta penanggulangan kemiskinan melalui pemenuhan kebutuhan dasar, pembangunan sarana dan prasarana Desa, pengembangan potensi ekonomi lokal, serta pemanfaatan SDA dan lingkungan secara berkelanjutan.',
   },
   {
     id: 5,
-    nomor_urut: 5,
-    judul: 'Penguatan Ekonomi BUMD',
-    deskripsi:
+    sortOrder: 5,
+    title: 'Penguatan Ekonomi BUMD',
+    description:
       'Mendirikan dan mengembangkan Badan Usaha Milik Desa (BUMDesa) yang profesional sebagai pilar kegiatan ekonomi masyarakat di Desa Karangpakuan yang berfungsi sebagai lembaga sosial (Social Institution) dan lembaga komersial (Commercial Institution).',
   },
   {
     id: 6,
-    nomor_urut: 6,
-    judul: 'Pemberdayaan KUKM & Usaha Bersama',
-    deskripsi:
+    sortOrder: 6,
+    title: 'Pemberdayaan KUKM & Usaha Bersama',
+    description:
       'Melakukan pemberdayaan Kelompok Usaha Kecil dan Menengah (KUKM) / Kelompok Usaha Bersama BUMDesa dari mulai produksi sampai pemasaran dalam rangka meningkatkan potensi ekonomi masyarakat Desa.',
   },
   {
     id: 7,
-    nomor_urut: 7,
-    judul: 'Peningkatan Keagamaan & Guru Ngaji',
-    deskripsi:
+    sortOrder: 7,
+    title: 'Peningkatan Keagamaan & Guru Ngaji',
+    description:
       'Meningkatkan bidang keagamaan melalui peningkatan kualitas Sumber Daya Manusia (SDM) dan kesejahteraan Guru Ngaji serta meningkatkan kualitas sarana peribadatan (Masjid dan Mushola).',
   },
   {
     id: 8,
-    nomor_urut: 8,
-    judul: 'Pelestarian Seni Budaya Sunda (SPBS)',
-    deskripsi:
+    sortOrder: 8,
+    title: 'Pelestarian Seni Budaya Sunda (SPBS)',
+    description:
       'Meningkatkan kegiatan kebudayaan Sunda dalam rangka menunjang Kebudayaan Nasional dengan nilai-nilai luhur dan beradab serta mendukung program Sumedang Puseur Budaya Sunda (SPBS).',
   },
 ]
 
 const getProfilPageData = createServerFn({ method: 'GET' }).handler(async () => {
   try {
-    const db = getDB()
-    const [imagesRow, visiRow, misiRes] = await Promise.all([
+    const db = getDrizzle()
+    const [imagesRows, visiRows, misiList] = await Promise.all([
       db
-        .prepare(
-          'SELECT image_profil_singkat, image_sejarah, image_pokdarwis, whatsapp_1 FROM profil_desa LIMIT 1',
-        )
-        .first<ProfilImagesRow>(),
+        .select({
+          shortProfileImage: villageProfile.shortProfileImage,
+          historyImage: villageProfile.historyImage,
+          pokdarwisImage: villageProfile.pokdarwisImage,
+          whatsappNumber: villageProfile.whatsapp1,
+        })
+        .from(villageProfile)
+        .limit(1),
       db
-        .prepare('SELECT * FROM visi_desa ORDER BY id DESC LIMIT 1')
-        .first<VisiRow>(),
+        .select({
+          period: villageVision.period,
+          visionTitle: villageVision.visionTitle,
+          quote: villageVision.quote,
+          pillarsJson: villageVision.pillarsJson,
+        })
+        .from(villageVision)
+        .orderBy(desc(villageVision.id))
+        .limit(1),
       db
-        .prepare('SELECT * FROM misi_desa ORDER BY nomor_urut ASC, id ASC')
-        .all<MisiRow>(),
+        .select({
+          id: villageMission.id,
+          sortOrder: villageMission.sortOrder,
+          title: villageMission.title,
+          description: villageMission.description,
+        })
+        .from(villageMission)
+        .orderBy(asc(villageMission.sortOrder), asc(villageMission.id)),
     ])
 
+    const imagesRow = imagesRows[0]
+    const visiRow = visiRows[0]
+
     let parsedPilar: PilarItem[] = defaultPilarBerkah
-    if (visiRow?.pilar_json) {
+    if (visiRow?.pillarsJson) {
       try {
-        const parsed = JSON.parse(visiRow.pilar_json)
+        const parsed = JSON.parse(visiRow.pillarsJson)
         if (Array.isArray(parsed) && parsed.length > 0) {
           parsedPilar = parsed
         }
@@ -176,22 +184,19 @@ const getProfilPageData = createServerFn({ method: 'GET' }).handler(async () => 
     }
 
     return {
-      whatsappNumber: imagesRow?.whatsapp_1 || '6281318375641',
-      imageProfilSingkat: imagesRow?.image_profil_singkat ?? null,
-      imageSejarah: imagesRow?.image_sejarah ?? null,
-      imagePokdarwis: imagesRow?.image_pokdarwis ?? null,
+      whatsappNumber: imagesRow?.whatsappNumber || '6281318375641',
+      imageProfilSingkat: imagesRow?.shortProfileImage ?? null,
+      imageSejarah: imagesRow?.historyImage ?? null,
+      imagePokdarwis: imagesRow?.pokdarwisImage ?? null,
       visi: {
-        periode: visiRow?.periode || 'Periode 2019–2024',
-        judulVisi: visiRow?.judul_visi || 'BERKAH',
+        periode: visiRow?.period || 'Periode 2019–2024',
+        judulVisi: visiRow?.visionTitle || 'BERKAH',
         kutipan:
-          visiRow?.kutipan ||
+          visiRow?.quote ||
           '“Berkah adalah bertambahnya kebaikan yang terus menerus, baik kebaikan material (duniawi) maupun kebaikan spiritual (Ukhrawi).”',
         pilarList: parsedPilar,
       },
-      misiList:
-        misiRes.results && misiRes.results.length > 0
-          ? misiRes.results
-          : defaultMisiList,
+      misiList: misiList.length > 0 ? misiList : defaultMisiList,
     }
   } catch {
     return {
@@ -615,7 +620,7 @@ function ProfilPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {misiList.map((misi, idx) => {
-              const nomorFormatted = String(misi.nomor_urut || idx + 1).padStart(
+              const nomorFormatted = String(misi.sortOrder || idx + 1).padStart(
                 2,
                 '0',
               )
@@ -629,10 +634,10 @@ function ProfilPage() {
                   </div>
                   <div className="space-y-1.5">
                     <h3 className="font-bold text-base text-[#0f3456]">
-                      {misi.judul}
+                      {misi.title}
                     </h3>
                     <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                      {misi.deskripsi}
+                      {misi.description}
                     </p>
                   </div>
                 </div>

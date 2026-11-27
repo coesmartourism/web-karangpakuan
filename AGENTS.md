@@ -20,16 +20,21 @@ Indonesian.
 - `npm run deploy` → build + `wrangler deploy` (Worker name `karangpakuan-start`).
 - `npm run cf-typegen` → regenerates `worker-configuration.d.ts`; never edit that
   generated file by hand.
+- `npm run db:generate` → writes a Drizzle migration from `src/db/schema.ts` into
+  `src/db/migrations`; `npm run db:migrate` → applies pending migrations to the local
+  D1 database.
 
 ## Local database
 
-- `schema.sql` at the repo root is the source of truth; there is **no migrations
-  directory**. Initialize the local DB with
-  `npx wrangler d1 execute db-karangpakuan --local --file=./schema.sql` (same as the
-  `set up` file), then `npm run dev`.
-- Statements are `CREATE TABLE IF NOT EXISTS`, so re-running the file does not add
-  columns to existing local tables. For schema changes, either add explicit `ALTER`
-  statements or delete the local D1 state under `.wrangler/` and re-apply.
+- `src/db/schema.ts` is the Drizzle schema; `schema.sql` at the repo root is the raw
+  DDL reference. Migrations live in `src/db/migrations`.
+- Initialize a fresh local DB with `npm install && npm run db:migrate`, then
+  `npm run dev` (same as the `set up` file). For schema changes, run `db:generate`
+  then `db:migrate`. The script runs `wrangler d1 migrations apply --local`;
+  `wrangler.jsonc` points `migrations_dir` at `src/db/migrations` with the
+  `*/migration.sql` pattern Drizzle uses.
+- Migrations are plain `CREATE TABLE`, so applying them to a DB initialized from
+  `schema.sql` fails; reset the local D1 state under `.wrangler/` first.
 - Dropping `--local` targets the production database (`database_id` in
   `wrangler.jsonc`) and requires an authenticated `wrangler login`.
 - Not every table in `schema.sql` is wired into a page yet (`galeri`, `destinasi`,

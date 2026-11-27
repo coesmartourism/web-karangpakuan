@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
+import { asc, desc, eq } from 'drizzle-orm'
 import {
   ArrowRight,
   ChevronDown,
@@ -19,87 +20,88 @@ import {
   type InstagramPostItem,
   type TikTokPostItem,
 } from '../components/KontenTerbaruSection'
-import { getDB } from '../lib/db'
-
-interface ProfilRow {
-  judul: string
-  deskripsi: string
-  image_url: string | null
-  whatsapp_1: string | null
-  instagram_handle: string | null
-  tiktok_handle: string | null
-}
-
-interface DestinasiRow {
-  id: number
-  slug: string
-  judul: string
-  kategori: string
-  deskripsi: string
-  tags: string | null
-  image_url: string | null
-}
-
-interface ProdukRow {
-  id: number
-  nama_produk: string
-  badge: string
-  badge_color: string | null
-  kategori: string
-  deskripsi: string
-  image_url: string | null
-}
-
-interface BeritaRow {
-  id: number
-  slug: string
-  judul: string
-  kategori: string
-  tanggal_tampil: string
-  ringkasan: string
-  image_url: string | null
-}
-
-interface SocialFeedRow {
-  id: number
-  platform: 'instagram' | 'tiktok'
-  post_url: string
-  thumbnail_url: string | null
-  caption_or_title: string | null
-  views_count: string | null
-  is_carousel: number
-}
+import { getDrizzle } from '../db'
+import {
+  destination,
+  localProduct,
+  newsArticle,
+  socialFeed,
+  villageProfile,
+} from '../db/schema'
 
 // Server Function untuk mengambil seluruh data Homepage dari Cloudflare D1
 const getHomePageData = createServerFn({ method: 'GET' }).handler(async () => {
   try {
-    const db = getDB()
+    const db = getDrizzle()
 
-    const [profil, destinasiUnggulan, produkRes, beritaRes, socialRes] =
-      await Promise.all([
-        db.prepare('SELECT * FROM profil_desa LIMIT 1').first<ProfilRow>(),
+    const [profilRows, destinasiRows, produkList, beritaList, socialFeeds] =
+      await db.batch([
         db
-          .prepare('SELECT * FROM destinasi WHERE is_unggulan = 1 LIMIT 1')
-          .first<DestinasiRow>(),
+          .select({
+            title: villageProfile.title,
+            description: villageProfile.description,
+            imageUrl: villageProfile.imageUrl,
+            whatsapp1: villageProfile.whatsapp1,
+          })
+          .from(villageProfile)
+          .limit(1),
         db
-          .prepare(
-            'SELECT * FROM produk_lokal WHERE is_unggulan = 1 ORDER BY id DESC LIMIT 3',
-          )
-          .all<ProdukRow>(),
+          .select({
+            title: destination.title,
+            category: destination.category,
+            description: destination.description,
+            tags: destination.tags,
+            imageUrl: destination.imageUrl,
+          })
+          .from(destination)
+          .where(eq(destination.isFeatured, 1))
+          .limit(1),
         db
-          .prepare('SELECT * FROM berita ORDER BY id DESC LIMIT 3')
-          .all<BeritaRow>(),
+          .select({
+            id: localProduct.id,
+            productName: localProduct.productName,
+            badge: localProduct.badge,
+            badgeColor: localProduct.badgeColor,
+            category: localProduct.category,
+            description: localProduct.description,
+            imageUrl: localProduct.imageUrl,
+          })
+          .from(localProduct)
+          .where(eq(localProduct.isFeatured, 1))
+          .orderBy(desc(localProduct.id))
+          .limit(3),
         db
-          .prepare('SELECT * FROM social_feeds ORDER BY urutan ASC, id DESC')
-          .all<SocialFeedRow>(),
+          .select({
+            id: newsArticle.id,
+            title: newsArticle.title,
+            category: newsArticle.category,
+            displayDate: newsArticle.displayDate,
+            summary: newsArticle.summary,
+            imageUrl: newsArticle.imageUrl,
+          })
+          .from(newsArticle)
+          .orderBy(desc(newsArticle.id))
+          .limit(3),
+        db
+          .select({
+            id: socialFeed.id,
+            platform: socialFeed.platform,
+            postUrl: socialFeed.postUrl,
+            thumbnailUrl: socialFeed.thumbnailUrl,
+            captionOrTitle: socialFeed.captionOrTitle,
+            viewsCount: socialFeed.viewsCount,
+            isCarousel: socialFeed.isCarousel,
+          })
+          .from(socialFeed)
+          .orderBy(asc(socialFeed.sortOrder), desc(socialFeed.id)),
       ])
 
     return {
-      profil: profil ?? null,
-      destinasiUnggulan: destinasiUnggulan ?? null,
-      produkList: produkRes.results ?? [],
-      beritaList: beritaRes.results ?? [],
-      socialFeeds: socialRes.results ?? [],
+      profil: profilRows[0] ?? null,
+      destinasiUnggulan: destinasiRows[0] ?? null,
+      produkList,
+      beritaList,
+      socialFeeds,
     }
   } catch (error) {
     console.error('Gagal mengambil data D1:', error)
@@ -122,28 +124,27 @@ const categoryColors = ['text-emerald-600', 'text-amber-600', 'text-sky-600']
 
 function HomePage() {
   const data = Route.useLoaderData()
-  const waPrimary = data?.profil?.whatsapp_1 || '6281318375641'
+  const waPrimary = data?.profil?.whatsapp1 || '6281318375641'
 
   // 1. Profil Desa (Fallback ke teks default & kotak hitam jika tabel masih kosong)
-  const profilJudul = data.profil?.judul || 'Profil Karang Pakuan'
+  const profilJudul = data.profil?.title || 'Profil Karang Pakuan'
   const profilDeskripsi =
-    data.profil?.deskripsi ||
+    data.profil?.description ||
     'Desa Wisata Karangpakuan yang terletak di Kecamatan Darmaraja, Kabupaten Sumedang, merupakan destinasi wisata berbasis alam, budaya, edukasi, dan pemberdayaan masyarakat di kawasan Waduk Jatigede. Memiliki daya tarik seperti Basisir Muda Demang, Pasir Tugaran, Wisata Ziarah Kabuyutan Astana Gede Cipaku, Kampung Tohaga, Bank Sampah, dan WISDOM, desa ini juga menawarkan produk UMKM lokal. Melalui kolaborasi pemerintah desa, BUMDes, Pokdarwis, UMKM, dan masyarakat, Karangpakuan terus mengembangkan pariwisata berkelanjutan sekaligus memperkuat ekonomi lokal.'
-  const profilImageUrl = data.profil?.image_url || null
-  const waNumber = data.profil?.whatsapp_1 || '6281318375641'
+  const profilImageUrl = data.profil?.imageUrl || null
 
   // 2. Destinasi Unggulan
   const destinasiJudul =
-    data.destinasiUnggulan?.judul || 'Wisata Karang Pakuan'
+    data.destinasiUnggulan?.title || 'Wisata Karang Pakuan'
   const destinasiKategori =
-    data.destinasiUnggulan?.kategori || 'DESA WISATA'
+    data.destinasiUnggulan?.category || 'DESA WISATA'
   const destinasiDeskripsi =
-    data.destinasiUnggulan?.deskripsi ||
+    data.destinasiUnggulan?.description ||
     'Basisir Muda Demang (BMD) menawarkan panorama waduk dan suasana alam terbuka. BMD menjadi tempat rekreasi dan kebersamaan dengan berbagai aktivitas, seperti camping, wisata perahu, memancing, kuliner UMKM lokal, serta gathering.'
   const destinasiTags = data.destinasiUnggulan?.tags
     ? data.destinasiUnggulan.tags.split(',').map((t) => t.trim())
     : ['Wisata Alam', 'Seni & Budaya', 'Kuliner Lokal']
-  const destinasiUnggulanImageUrl = data.destinasiUnggulan?.image_url || null
+  const destinasiUnggulanImageUrl = data.destinasiUnggulan?.imageUrl || null
 
   // 3. Produk Lokal Unggulan (Fallback jika tabel produk_lokal belum diisi)
   const produkList =
@@ -151,12 +152,12 @@ function HomePage() {
       ? data.produkList.map((item, idx) => ({
           id: item.id,
           badge: item.badge,
-          badgeColor: item.badge_color || 'bg-amber-600 text-white',
-          category: item.kategori,
+          badgeColor: item.badgeColor || 'bg-amber-600 text-white',
+          category: item.category,
           categoryColor: categoryColors[idx % categoryColors.length],
-          title: item.nama_produk,
-          description: item.deskripsi,
-          imageUrl: item.image_url,
+          title: item.productName,
+          description: item.description,
+          imageUrl: item.imageUrl,
         }))
       : [
           {
@@ -199,11 +200,11 @@ function HomePage() {
     data.beritaList.length > 0
       ? data.beritaList.map((b) => ({
           id: b.id,
-          date: b.tanggal_tampil,
-          category: b.kategori,
-          title: b.judul,
-          excerpt: b.ringkasan,
-          imageUrl: b.image_url,
+          date: b.displayDate,
+          category: b.category,
+          title: b.title,
+          excerpt: b.summary,
+          imageUrl: b.imageUrl,
         }))
       : [
           {
@@ -244,10 +245,10 @@ function HomePage() {
     igFromDb.length > 0
       ? igFromDb.map((item) => ({
           id: item.id,
-          imageUrl: item.thumbnail_url,
-          postUrl: item.post_url,
-          caption: item.caption_or_title || 'Instagram Desa Wisata Karang Pakuan',
-          isCarousel: item.is_carousel === 1,
+          imageUrl: item.thumbnailUrl,
+          postUrl: item.postUrl,
+          caption: item.captionOrTitle || 'Instagram Desa Wisata Karang Pakuan',
+          isCarousel: item.isCarousel === 1,
         }))
       : [
           { id: 1, imageUrl: null, postUrl: 'https://instagram.com/basisirmudademang', caption: 'IG 1', isCarousel: true },
@@ -262,10 +263,10 @@ function HomePage() {
     ttFromDb.length > 0
       ? ttFromDb.map((item) => ({
           id: item.id,
-          thumbnailUrl: item.thumbnail_url,
-          videoUrl: item.post_url,
-          views: item.views_count || '1,2 rb',
-          title: item.caption_or_title || 'TikTok Desa Wisata Karang Pakuan',
+          thumbnailUrl: item.thumbnailUrl,
+          videoUrl: item.postUrl,
+          views: item.viewsCount || '1,2 rb',
+          title: item.captionOrTitle || 'TikTok Desa Wisata Karang Pakuan',
         }))
       : [
           { id: 1, thumbnailUrl: null, videoUrl: 'https://tiktok.com/@basisirmudademang', views: '12,4 rb', title: 'TikTok 1' },
