@@ -1,11 +1,11 @@
 import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
-import { Navbar } from '../components/Navbar'
-import { RencanakanKunjunganSection } from '../components/RencanakanKunjunganSection'
-import { Footer } from '../components/Footer'
+import { Navbar } from '@/components/Navbar'
+import { RencanakanKunjunganSection } from '@/components/RencanakanKunjunganSection'
+import { Footer } from '@/components/Footer'
 
-import appCss from '../styles.css?url'
+import appCss from '@/styles.css?url'
 
 export const Route = createRootRoute({
   head: () => ({

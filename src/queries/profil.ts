@@ -1,8 +1,8 @@
 import { createServerFn } from '@tanstack/react-start'
 import { asc, desc } from 'drizzle-orm'
-import { getDrizzle } from '../db'
-import { villageMission, villageProfile, villageVision } from '../db/schema'
-import { DEFAULT_WHATSAPP } from './shared'
+import { getDrizzle } from '@/lib/bindings'
+import { villageMission, villageProfile, villageVision } from '@/db/schema'
+import { DEFAULT_WHATSAPP } from '@/queries/shared'
 
 interface MisiItem {
   id: number

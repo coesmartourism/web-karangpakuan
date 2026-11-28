@@ -1,6 +1,6 @@
 import { createServerFn } from '@tanstack/react-start'
-import { getDB } from '../lib/db'
-import { DEFAULT_WHATSAPP, getWhatsappNumber } from './shared'
+import { getDrizzle } from '@/lib/bindings'
+import { DEFAULT_WHATSAPP, getWhatsappNumber } from '@/queries/shared'
 
 export interface GaleriMediaItem {
   id: number
@@ -147,7 +147,7 @@ const defaultVideoList: GaleriMediaItem[] = [
 export const getGaleriPageData = createServerFn({ method: 'GET' }).handler(
   async () => {
     try {
-      const db = getDB()
+      const db = getDrizzle().$client
 
       const [whatsappNumber, galeriRes] = await Promise.all([
         getWhatsappNumber(),

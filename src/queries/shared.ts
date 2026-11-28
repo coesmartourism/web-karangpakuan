@@ -1,11 +1,14 @@
-import { getDB } from '../lib/db'
+import { getDrizzle } from '@/lib/bindings'
+import { villageProfile } from '@/db/schema'
 
 export const DEFAULT_WHATSAPP = '6281318375641'
 
 export async function getWhatsappNumber(): Promise<string> {
-  const row = await getDB()
-    .prepare('SELECT whatsapp_1 FROM profil_desa LIMIT 1')
-    .first<{ whatsapp_1: string | null }>()
+  const db = getDrizzle()
+  const [row] = await db
+    .select({ whatsappNumber: villageProfile.whatsapp1 })
+    .from(villageProfile)
+    .limit(1)
 
-  return row?.whatsapp_1 || DEFAULT_WHATSAPP
+  return row?.whatsappNumber || DEFAULT_WHATSAPP
 }

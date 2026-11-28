@@ -11,8 +11,8 @@ import {
   Quote,
   ChevronDown,
 } from 'lucide-react'
-import { PageHero } from '../components/PageHero'
-import { getProfilPageData } from '../queries/profil'
+import { PageHero } from '@/components/PageHero'
+import { getProfilPageData } from '@/queries/profil'
 
 export const Route = createFileRoute('/profil')({
   loader: async () => await getProfilPageData(),

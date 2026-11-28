@@ -1,13 +1,13 @@
 import { createServerFn } from '@tanstack/react-start'
 import { asc, desc, eq } from 'drizzle-orm'
-import { getDrizzle } from '../db'
+import { getDrizzle } from '@/lib/bindings'
 import {
   destination,
   localProduct,
   newsArticle,
   socialFeed,
   villageProfile,
-} from '../db/schema'
+} from '@/db/schema'
 
 function parseStringArray(value: string | null | undefined): string[] {
   if (!value) return []

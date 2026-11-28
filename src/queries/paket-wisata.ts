@@ -1,6 +1,6 @@
 import { createServerFn } from '@tanstack/react-start'
-import { getDB } from '../lib/db'
-import { DEFAULT_WHATSAPP, getWhatsappNumber } from './shared'
+import { getDrizzle } from '@/lib/bindings'
+import { DEFAULT_WHATSAPP, getWhatsappNumber } from '@/queries/shared'
 
 export interface PaketWisataItem {
   id: number
@@ -140,7 +140,7 @@ export const getPaketWisataPageData = createServerFn({
   method: 'GET',
 }).handler(async () => {
   try {
-    const db = getDB()
+    const db = getDrizzle().$client
     const [whatsappNumber, paketRes] = await Promise.all([
       getWhatsappNumber(),
       db

@@ -8,9 +8,9 @@ import {
   Clock,
   X,
 } from 'lucide-react'
-import { PageHero } from '../components/PageHero'
-import { RencanakanKunjunganSection } from '../components/RencanakanKunjunganSection'
-import { getGaleriPageData, type GaleriMediaItem } from '../queries/galeri'
+import { PageHero } from '@/components/PageHero'
+import { RencanakanKunjunganSection } from '@/components/RencanakanKunjunganSection'
+import { getGaleriPageData, type GaleriMediaItem } from '@/queries/galeri'
 
 export const Route = createFileRoute('/galeri')({
   loader: async () => await getGaleriPageData(),

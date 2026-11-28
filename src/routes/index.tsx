@@ -8,13 +8,13 @@ import {
   Users,
   Award,
 } from 'lucide-react'
-import { PageHero } from '../components/PageHero'
+import { PageHero } from '@/components/PageHero'
 import {
   KontenTerbaruSection,
   type InstagramPostItem,
   type TikTokPostItem,
-} from '../components/KontenTerbaruSection'
-import { getHomePageData } from '../queries/beranda'
+} from '@/components/KontenTerbaruSection'
+import { getHomePageData } from '@/queries/beranda'
 
 export const Route = createFileRoute('/')({
   loader: async () => await getHomePageData(),

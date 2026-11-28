@@ -16,12 +16,12 @@ import {
   CreditCard,
   Flag,
 } from 'lucide-react'
-import { PageHero } from '../components/PageHero'
-import { RencanakanKunjunganSection } from '../components/RencanakanKunjunganSection'
+import { PageHero } from '@/components/PageHero'
+import { RencanakanKunjunganSection } from '@/components/RencanakanKunjunganSection'
 import {
   getPaketWisataPageData,
   type PaketWisataItem,
-} from '../queries/paket-wisata'
+} from '@/queries/paket-wisata'
 
 const wahanaEdukasiList = [
   {

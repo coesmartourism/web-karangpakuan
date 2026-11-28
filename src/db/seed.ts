@@ -12,7 +12,7 @@
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { drizzle } from 'drizzle-orm/sqlite-proxy'
-import { destination, destinationGallery, villageProfile } from './schema'
+import { destination, destinationGallery, villageProfile } from '@/db/schema'
 
 const photo = (label: string) =>
   `https://placehold.co/1200x800/e2e8f0/0f3456.png?text=${encodeURIComponent(label)}`

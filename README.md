@@ -145,8 +145,8 @@ src/
   routes/            # halaman file-based: /, /profil, /destinasi,
                      # /paket-wisata, /galeri
   components/        # Navbar, Footer, PageHero, section bersama
-  db/                # schema Drizzle, migration, dan client
-  lib/db.ts          # helper binding D1 (getDB) dan R2 (getBucket)
+  db/                # schema Drizzle dan migration
+  lib/bindings.ts    # helper binding D1 (getDrizzle) dan R2 (getBucket)
   router.tsx
   routeTree.gen.ts   # generated; jangan diedit manual
   styles.css

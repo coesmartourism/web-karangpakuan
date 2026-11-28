@@ -20,14 +20,14 @@ import {
   Play,
   X,
 } from 'lucide-react'
-import { PageHero } from '../components/PageHero'
-import { RencanakanKunjunganSection } from '../components/RencanakanKunjunganSection'
+import { PageHero } from '@/components/PageHero'
+import { RencanakanKunjunganSection } from '@/components/RencanakanKunjunganSection'
 import {
   getDestinasiPageData,
   type AktivitasDetailItem,
   type FasilitasItem,
   type GaleriItem,
-} from '../queries/destinasi'
+} from '@/queries/destinasi'
 
 export const Route = createFileRoute('/destinasi')({
   loader: async () => await getDestinasiPageData(),
