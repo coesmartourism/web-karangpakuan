@@ -36,13 +36,8 @@
 	],
 	"r2_buckets": [
 		{
-			"binding": "BUCKET",
+			"binding": "MEDIA",
 			"bucket_name": "karangpakuan-media"
-		},
-		{
-			"bucket_name": "karangpakuan-media",
-			"binding": "karangpakuan_media",
-			"remote": true
 		}
 	]
 	/**

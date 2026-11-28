@@ -1,4 +1,4 @@
--- 1. Tabel Profil & Pengaturan Umum Desa
+-- Tabel Profil & Pengaturan Umum Desa
 CREATE TABLE IF NOT EXISTS profil_desa (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   judul TEXT NOT NULL,
@@ -14,21 +14,7 @@ CREATE TABLE IF NOT EXISTS profil_desa (
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
--- 2. Tabel Destinasi & Paket Wisata
-CREATE TABLE IF NOT EXISTS destinasi (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  slug TEXT UNIQUE NOT NULL,
-  judul TEXT NOT NULL,
-  kategori TEXT NOT NULL,
-  deskripsi TEXT NOT NULL,
-  tags TEXT, -- dipisahkan koma, misal: "Wisata Alam,Seni & Budaya,Kuliner Lokal"
-  harga TEXT,
-  image_url TEXT,
-  is_unggulan INTEGER DEFAULT 0, -- 1 = tampil di kartu Destinasi Unggulan homepage
-  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-);
-
--- 3. Tabel Produk Lokal UMKM
+-- Tabel Produk Lokal UMKM
 CREATE TABLE IF NOT EXISTS produk_lokal (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   nama_produk TEXT NOT NULL,
@@ -42,7 +28,7 @@ CREATE TABLE IF NOT EXISTS produk_lokal (
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
--- 4. Tabel Berita & Agenda Terbaru
+-- Tabel Berita & Agenda Terbaru
 CREATE TABLE IF NOT EXISTS berita (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   slug TEXT UNIQUE NOT NULL,
@@ -55,7 +41,7 @@ CREATE TABLE IF NOT EXISTS berita (
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
--- 5. Tabel Galeri Foto
+-- Tabel Galeri Foto
 CREATE TABLE IF NOT EXISTS galeri (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   judul TEXT NOT NULL,
@@ -64,7 +50,7 @@ CREATE TABLE IF NOT EXISTS galeri (
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
--- 6. Tabel Feed Sosial Media (Instagram & TikTok)
+-- Tabel Feed Sosial Media (Instagram & TikTok)
 CREATE TABLE IF NOT EXISTS social_feeds (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   platform TEXT NOT NULL CHECK(platform IN ('instagram', 'tiktok')),
@@ -77,7 +63,7 @@ CREATE TABLE IF NOT EXISTS social_feeds (
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
--- 7. Tabel Visi Desa (1 baris aktif untuk periode berjalan)
+-- Tabel Visi Desa (1 baris aktif untuk periode berjalan)
 CREATE TABLE IF NOT EXISTS visi_desa (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   periode TEXT NOT NULL,
@@ -87,7 +73,7 @@ CREATE TABLE IF NOT EXISTS visi_desa (
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
--- 8. Tabel Misi Desa (Banyak baris, bisa di-CRUD & diurutkan)
+-- Tabel Misi Desa (Banyak baris, bisa di-CRUD & diurutkan)
 CREATE TABLE IF NOT EXISTS misi_desa (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   nomor_urut INTEGER NOT NULL DEFAULT 1,
@@ -101,6 +87,7 @@ CREATE TABLE IF NOT EXISTS destinasi (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   slug TEXT UNIQUE NOT NULL,
   judul TEXT NOT NULL,
+  kategori TEXT NOT NULL DEFAULT 'Desa Wisata',
   badge_lokasi TEXT DEFAULT 'Basisir Muda Demang',
   sub_lokasi TEXT DEFAULT 'Waduk Jatigede, Sumedang',
   is_unggulan INTEGER DEFAULT 1,
@@ -130,6 +117,7 @@ CREATE TABLE IF NOT EXISTS destinasi_galeri (
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Tabel Paket Wisata
 CREATE TABLE IF NOT EXISTS paket_wisata (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   slug TEXT UNIQUE NOT NULL,

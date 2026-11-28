@@ -1,196 +1,161 @@
-Welcome to your new TanStack Start app!
+# Desa Wisata Karangpakuan
 
-# Getting Started
+Situs resmi Desa Wisata Karangpakuan, Kecamatan Darmaraja, Kabupaten Sumedang.
+Memuat profil desa, destinasi unggulan, paket wisata, galeri, produk UMKM, berita,
+dan kanal kontak WhatsApp.
 
-To run this application:
+## Stack
+
+| Bagian     | Teknologi                                              |
+| ---------- | ------------------------------------------------------ |
+| Framework  | TanStack Start + React 19 (file-based routing)         |
+| Runtime    | Cloudflare Workers                                     |
+| Database   | Cloudflare D1 + Drizzle ORM                            |
+| Media      | Cloudflare R2                                          |
+| Styling    | Tailwind CSS v4 lewat Vite plugin                      |
+| Build      | Vite 8                                                 |
+
+## Prasyarat
+
+- Node.js 22 atau lebih baru.
+- npm; repo ini memakai `package-lock.json`.
+- Akun Cloudflare dan `wrangler login` hanya diperlukan untuk deploy atau migrasi
+  database remote.
+
+## Menjalankan di lokal
 
 ```bash
 npm install
+npm run db:migrate
 npm run dev
 ```
 
-# Building For Production
+Buka <http://localhost:3000>. Cloudflare Vite plugin menjalankan SSR di runtime
+Workers dan mengemulasi binding `DB` (D1) serta `MEDIA` (R2) secara lokal, jadi tidak
+perlu koneksi ke Cloudflare untuk development sehari-hari.
 
-To build this application for production:
+Database lokal awalnya kosong. Halaman tetap tampil karena setiap server function
+punya data fallback, tetapi data itu bukan berasal dari D1. Isi tabel terlebih dahulu
+kalau ingin memverifikasi hasil query database.
+
+## Perintah
+
+| Perintah                 | Kegunaan                                                        |
+| ------------------------ | --------------------------------------------------------------- |
+| `npm run dev`            | Vite dev server di port 3000                                    |
+| `npm run build`          | Build produksi; sekaligus regenerate `src/routeTree.gen.ts`     |
+| `npm run preview`        | Build lalu jalankan preview lokal                               |
+| `npm run deploy`         | Build lalu `wrangler deploy` ke Cloudflare Workers              |
+| `npx tsc --noEmit`       | Typecheck; tidak ada lint dan tidak ada test suite               |
+| `npm run cf-typegen`     | Regenerate `worker-configuration.d.ts` dari `wrangler.jsonc`    |
+| `npm run db:generate`    | Buat migration Drizzle baru dari `src/db/schema.ts`             |
+| `npm run db:migrate`     | Terapkan migration ke D1 lokal                                  |
+| `npm run db:migrate:remote` | Terapkan migration ke D1 production                          |
+
+`npm run build` tidak menjalankan typecheck, jadi jalankan `npx tsc --noEmit` secara
+terpisah atau andalkan CI.
+
+## Database
+
+- `src/db/schema.ts` adalah sumber kebenaran skema Drizzle.
+- `schema.sql` di root repo adalah referensi DDL mentah; jangan biarkan berbeda jauh
+  dari `src/db/schema.ts`.
+- Migration tersimpan di `src/db/migrations` dan diterapkan oleh Wrangler D1.
+- Binding D1 bernama `DB`, database `db-karangpakuan`.
+- Kalau `wrangler` di mesinmu punya lebih dari satu akun, set
+  `CLOUDFLARE_ACCOUNT_ID` sebelum menjalankan perintah remote.
+
+Alur perubahan skema:
 
 ```bash
-npm run build
+# 1. ubah src/db/schema.ts dan schema.sql
+npm run db:generate
+npm run db:migrate
 ```
 
-## Styling
+`drizzle-kit generate` kadang berhenti untuk menanyakan apakah sebuah kolom baru
+adalah rename atau create. Ikuti petunjuk `--hints` yang ditampilkan; detailnya ada
+di [AGENTS.md](./AGENTS.md).
 
-This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.
+Tabel utama:
 
-### Removing Tailwind CSS
+- `profil_desa`: profil, gambar, dan kontak WhatsApp/media sosial.
+- `destinasi`: detail destinasi (lokasi, jam operasional, harga tiket, daya tarik,
+  aktivitas, fasilitas).
+- `destinasi_galeri`: foto dan video untuk `/destinasi` dan `/galeri`.
+- `paket_wisata`: daftar paket untuk `/paket-wisata`.
+- `produk_lokal`, `berita`, `social_feeds`: konten homepage.
+- `visi_desa`, `misi_desa`: konten `/profil`.
+- `galeri`: tabel lama yang tidak dipakai lagi; gunakan `destinasi_galeri`.
 
-If you prefer not to use Tailwind CSS:
+## Media (R2)
 
-1. Remove the demo pages in `src/routes/demo/`
-2. Replace the Tailwind import in `src/styles.css` with your own styles
-3. Remove `tailwindcss()` from the plugins array in `vite.config.ts`
-4. Remove `@tailwindcss/vite` and `tailwindcss` from `package.json`
+- Hanya ada satu binding R2: `MEDIA` → bucket `karangpakuan-media`.
+- Gambar dan video direferensikan sebagai URL absolut di kolom `image_url`,
+  `media_url`, atau `thumbnail_url`.
+- Rencana pembacaan publik: custom domain R2 atau URL `r2.dev`. Konfigurasi domain
+  belum disimpan di repo ini; Worker tidak mem-proxy file media.
+- Belum ada endpoint upload admin. Untuk sementara unggah manual:
 
-
-## Deploy to Cloudflare Workers
-
-This project uses the Cloudflare Vite plugin (configured in `vite.config.ts`) and `wrangler.jsonc`:
-
-1. Install Wrangler: `npm install -g wrangler`
-2. Authenticate: `wrangler login`
-3. Deploy: `npx wrangler deploy`
-
-For production env vars, run `wrangler secret put MY_VAR` for each secret listed in `.env.example`. Public (non-secret) vars go in `wrangler.jsonc` under `vars`.
-
-KV, D1, R2, and Durable Object bindings are configured in `wrangler.jsonc` — see https://developers.cloudflare.com/workers/wrangler/configuration/.
-
-
-
-## Routing
-
-This project uses [TanStack Router](https://tanstack.com/router) with file-based routing. Routes are managed as files in `src/routes`.
-
-### Adding A Route
-
-To add a new route to your application just add a new file in the `./src/routes` directory.
-
-TanStack will automatically generate the content of the route file for you.
-
-Now that you have two routes you can use a `Link` component to navigate between them.
-
-### Adding Links
-
-To use SPA (Single Page Application) navigation you will need to import the `Link` component from `@tanstack/react-router`.
-
-```tsx
-import { Link } from "@tanstack/react-router";
+```bash
+npx wrangler r2 object put karangpakuan-media/galeri/contoh.jpg \
+  --file=./contoh.jpg --remote
 ```
 
-Then anywhere in your JSX you can use it like so:
+Simpan URL publik hasil unggahan ke kolom media di D1. Gunakan prefiks seperti
+`galeri/`, `paket/`, dan `profil/` agar isi bucket tetap rapi.
 
-```tsx
-<Link to="/about">About</Link>
+## Deploy dan CI/CD
+
+Deploy normal dilakukan lewat GitHub Actions:
+
+- `.github/workflows/ci.yml` menjalankan `npm ci`, typecheck, dan build pada push ke
+  `main`/`dev-backend` serta pull request.
+- `.github/workflows/deploy.yml` melakukan build dan deploy saat push ke `main` atau
+  lewat manual dispatch.
+- `.github/workflows/db-migrate.yml` adalah workflow manual untuk menerapkan
+  migration ke D1 production. Jalankan dari tab Actions, ketik `migrate` pada input
+  konfirmasi.
+
+Secret yang dibutuhkan di repository:
+
+- `CLOUDFLARE_API_TOKEN` dengan izin Workers Scripts:Edit dan D1:Edit.
+- `CLOUDFLARE_ACCOUNT_ID` milik akun production.
+
+Akun production dikelola terpisah dari akun yang dipakai untuk development lokal.
+Jangan mengandalkan `wrangler login` lokal untuk menyentuh database production.
+
+Jika D1 production sudah pernah dibuat dari `schema.sql`, tabelnya mungkin sudah ada
+tetapi riwayat `d1_migrations` masih kosong. Baseline migration awal (atau reset
+database yang memang masih kosong) sebelum menjalankan workflow migrasi; kalau tidak,
+perintah `CREATE TABLE` pertama akan gagal.
+
+Deploy manual tetap bisa dilakukan dari mesin yang sudah login ke akun production:
+
+```bash
+npm run deploy
 ```
 
-This will create a link that will navigate to the `/about` route.
+## Struktur proyek
 
-More information on the `Link` component can be found in the [Link documentation](https://tanstack.com/router/v1/docs/framework/react/api/router/linkComponent).
-
-### Using A Layout
-
-In the File Based Routing setup the layout is located in `src/routes/__root.tsx`. Anything you add to the root route will appear in all the routes. The route content will appear in the JSX where you render `{children}` in the `shellComponent`.
-
-Here is an example layout that includes a header:
-
-```tsx
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
-
-export const Route = createRootRoute({
-  head: () => ({
-    meta: [
-      { charSet: 'utf-8' },
-      { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'My App' },
-    ],
-  }),
-  shellComponent: ({ children }) => (
-    <html lang="en">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <header>
-          <nav>
-            <Link to="/">Home</Link>
-            <Link to="/about">About</Link>
-          </nav>
-        </header>
-        {children}
-        <Scripts />
-      </body>
-    </html>
-  ),
-})
+```text
+src/
+  routes/            # halaman file-based: /, /profil, /destinasi,
+                     # /paket-wisata, /galeri
+  components/        # Navbar, Footer, PageHero, section bersama
+  db/                # schema Drizzle, migration, dan client
+  lib/db.ts          # helper binding D1 (getDB) dan R2 (getBucket)
+  router.tsx
+  routeTree.gen.ts   # generated; jangan diedit manual
+  styles.css
+schema.sql           # referensi DDL
+wrangler.jsonc       # binding D1, R2, dan konfigurasi Worker
 ```
 
-More information on layouts can be found in the [Layouts documentation](https://tanstack.com/router/latest/docs/framework/react/guide/routing-concepts#layouts).
+Setiap halaman mengikuti pola yang sama: `createServerFn` mengambil data dari D1,
+`createFileRoute` memanggilnya lewat `loader`, lalu komponen membaca
+`Route.useLoaderData()`.
 
-## Server Functions
-
-TanStack Start provides server functions that allow you to write server-side code that seamlessly integrates with your client components.
-
-```tsx
-import { createServerFn } from '@tanstack/react-start'
-
-const getServerTime = createServerFn({
-  method: 'GET',
-}).handler(async () => {
-  return new Date().toISOString()
-})
-
-// Use in a component
-function MyComponent() {
-  const [time, setTime] = useState('')
-  
-  useEffect(() => {
-    getServerTime().then(setTime)
-  }, [])
-  
-  return <div>Server time: {time}</div>
-}
-```
-
-## API Routes
-
-You can create API routes by using the `server` property in your route definitions:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-import { json } from '@tanstack/react-start'
-
-export const Route = createFileRoute('/api/hello')({
-  server: {
-    handlers: {
-      GET: () => json({ message: 'Hello, World!' }),
-    },
-  },
-})
-```
-
-## Data Fetching
-
-There are multiple ways to fetch data in your application. You can use TanStack Query to fetch data from a server. But you can also use the `loader` functionality built into TanStack Router to load the data for a route before it's rendered.
-
-For example:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-
-export const Route = createFileRoute('/people')({
-  loader: async () => {
-    const response = await fetch('https://swapi.dev/api/people')
-    return response.json()
-  },
-  component: PeopleComponent,
-})
-
-function PeopleComponent() {
-  const data = Route.useLoaderData()
-  return (
-    <ul>
-      {data.results.map((person) => (
-        <li key={person.name}>{person.name}</li>
-      ))}
-    </ul>
-  )
-}
-```
-
-Loaders simplify your data fetching logic dramatically. Check out more information in the [Loader documentation](https://tanstack.com/router/latest/docs/framework/react/guide/data-loading#loader-parameters).
-
-
-
-# Learn More
-
-You can learn more about all of the offerings from TanStack in the [TanStack documentation](https://tanstack.com).
-
-For TanStack Start specific documentation, visit [TanStack Start](https://tanstack.com/start).
+Untuk menambah halaman, buat file baru di `src/routes/`; TanStack Router akan
+menghasilkan route tree saat dev atau build. Konvensi pengembangan lain, termasuk
+aturan fallback data dan UI, ada di [AGENTS.md](./AGENTS.md).

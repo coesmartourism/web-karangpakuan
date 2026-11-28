@@ -4,14 +4,10 @@ import { asc, desc, eq } from 'drizzle-orm'
 import {
   ArrowRight,
   ChevronDown,
-  MapPin,
-  Zap,
-  Clock,
   Mountain,
   Store,
   FileText,
   Users,
-  ExternalLink,
   Award,
 } from 'lucide-react'
 import { PageHero } from '../components/PageHero'
@@ -28,6 +24,18 @@ import {
   socialFeed,
   villageProfile,
 } from '../db/schema'
+
+function parseStringArray(value: string | null | undefined): string[] {
+  if (!value) return []
+  try {
+    const parsed = JSON.parse(value)
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === 'string')
+      : []
+  } catch {
+    return []
+  }
+}
 
 // Server Function untuk mengambil seluruh data Homepage dari Cloudflare D1
 const getHomePageData = createServerFn({ method: 'GET' }).handler(async () => {
@@ -50,7 +58,7 @@ const getHomePageData = createServerFn({ method: 'GET' }).handler(async () => {
             title: destination.title,
             category: destination.category,
             description: destination.description,
-            tags: destination.tags,
+            highlightsJson: destination.highlightsJson,
             imageUrl: destination.imageUrl,
           })
           .from(destination)
@@ -96,9 +104,19 @@ const getHomePageData = createServerFn({ method: 'GET' }).handler(async () => {
           .orderBy(asc(socialFeed.sortOrder), desc(socialFeed.id)),
       ])
 
+    const featuredDestination = destinasiRows[0]
+
     return {
       profil: profilRows[0] ?? null,
-      destinasiUnggulan: destinasiRows[0] ?? null,
+      destinasiUnggulan: featuredDestination
+        ? {
+            title: featuredDestination.title,
+            category: featuredDestination.category,
+            description: featuredDestination.description,
+            tags: parseStringArray(featuredDestination.highlightsJson),
+            imageUrl: featuredDestination.imageUrl,
+          }
+        : null,
       produkList,
       beritaList,
       socialFeeds,
@@ -141,9 +159,10 @@ function HomePage() {
   const destinasiDeskripsi =
     data.destinasiUnggulan?.description ||
     'Basisir Muda Demang (BMD) menawarkan panorama waduk dan suasana alam terbuka. BMD menjadi tempat rekreasi dan kebersamaan dengan berbagai aktivitas, seperti camping, wisata perahu, memancing, kuliner UMKM lokal, serta gathering.'
-  const destinasiTags = data.destinasiUnggulan?.tags
-    ? data.destinasiUnggulan.tags.split(',').map((t) => t.trim())
-    : ['Wisata Alam', 'Seni & Budaya', 'Kuliner Lokal']
+  const destinasiTags =
+    data.destinasiUnggulan?.tags && data.destinasiUnggulan.tags.length > 0
+      ? data.destinasiUnggulan.tags
+      : ['Wisata Alam', 'Seni & Budaya', 'Kuliner Lokal']
   const destinasiUnggulanImageUrl = data.destinasiUnggulan?.imageUrl || null
 
   // 3. Produk Lokal Unggulan (Fallback jika tabel produk_lokal belum diisi)
