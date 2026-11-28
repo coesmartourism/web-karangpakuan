@@ -27,6 +27,7 @@ dan kanal kontak WhatsApp.
 ```bash
 npm install
 npm run db:migrate
+npm run db:seed
 npm run dev
 ```
 
@@ -34,9 +35,9 @@ Buka <http://localhost:3000>. Cloudflare Vite plugin menjalankan SSR di runtime
 Workers dan mengemulasi binding `DB` (D1) serta `MEDIA` (R2) secara lokal, jadi tidak
 perlu koneksi ke Cloudflare untuk development sehari-hari.
 
-Database lokal awalnya kosong. Halaman tetap tampil karena setiap server function
-punya data fallback, tetapi data itu bukan berasal dari D1. Isi tabel terlebih dahulu
-kalau ingin memverifikasi hasil query database.
+Database lokal awalnya kosong. `npm run db:seed` mengisi tabel utama dengan data
+dummy (aman dijalankan berulang). Tanpa seed halaman tetap tampil karena setiap
+server function punya data fallback, tetapi data itu bukan berasal dari D1.
 
 ## Perintah
 
@@ -50,6 +51,7 @@ kalau ingin memverifikasi hasil query database.
 | `npm run cf-typegen`     | Regenerate `worker-configuration.d.ts` dari `wrangler.jsonc`    |
 | `npm run db:generate`    | Buat migration Drizzle baru dari `src/db/schema.ts`             |
 | `npm run db:migrate`     | Terapkan migration ke D1 lokal                                  |
+| `npm run db:seed`        | Isi tabel D1 lokal dengan data dummy                            |
 | `npm run db:migrate:remote` | Terapkan migration ke D1 production                          |
 
 `npm run build` tidak menjalankan typecheck, jadi jalankan `npx tsc --noEmit` secara
