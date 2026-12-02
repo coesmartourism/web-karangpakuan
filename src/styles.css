@@ -1,12 +1,15 @@
-
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Playfair Display", ui-serif, Georgia, serif;
 }
+
 @layer base {
   body {
     font-family: var(--font-sans);
+    transition: background-color 0.25s ease, color 0.25s ease;
   }
 }
 
@@ -24,4 +27,92 @@ body {
   margin: 0;
 }
 
+/* ==================== GLOBAL DARK THEME OVERRIDES ==================== */
+html.dark body {
+  background-color: #060f1d;
+  color: #f1f5f9;
+}
 
+/* Permukaan Utama Halaman & Section */
+html.dark .bg-\[\#F8FAFC\],
+html.dark .bg-\[\#F1F5F9\],
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/60,
+html.dark .bg-slate-50\/70,
+html.dark .bg-slate-100 {
+  background-color: #060f1d !important;
+}
+
+/* Kartu & Container Putih */
+html.dark .bg-white,
+html.dark .bg-white\/95 {
+  background-color: #0d1b2e !important;
+}
+
+/* Warna Teks Utama (#0f3456 & slate gelap) */
+html.dark .text-\[\#0f3456\],
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: #f1f5f9 !important;
+}
+
+/* Warna Teks Sekunder & Deskripsi */
+html.dark .text-slate-700,
+html.dark .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+
+html.dark .text-slate-500,
+html.dark .text-slate-400 {
+  color: #94a3b8 !important;
+}
+
+/* Warna Garis Border */
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-200\/60,
+html.dark .border-slate-200\/70,
+html.dark .border-slate-200\/80,
+html.dark .border-slate-300,
+html.dark .border-sky-100,
+html.dark .border-sky-200\/80,
+html.dark .border-amber-200\/70 {
+  border-color: rgba(148, 163, 184, 0.18) !important;
+}
+
+/* Badge & Pil Latar Lembut (bg-sky-50, bg-sky-100, dll) */
+html.dark .bg-sky-50,
+html.dark .bg-sky-50\/80,
+html.dark .bg-sky-50\/90,
+html.dark .bg-sky-100 {
+  background-color: rgba(56, 189, 248, 0.14) !important;
+  color: #7dd3fc !important;
+}
+
+/* Hover states di Dark Mode */
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-100:hover,
+html.dark .hover\:bg-slate-100\/70:hover,
+html.dark .hover\:bg-slate-200:hover,
+html.dark .hover\:bg-white:hover {
+  background-color: #152842 !important;
+}
+
+/* Form Input di Halaman Publik */
+html.dark input,
+html.dark textarea,
+html.dark select {
+  background-color: #091526;
+  color: #f1f5f9;
+  border-color: rgba(148, 163, 184, 0.25);
+}
+
+:root {
+  --hero-fade-mid: rgba(248, 250, 252, 0.92);
+  --hero-fade-end: #F8FAFC;
+}
+
+html.dark {
+  --hero-fade-mid: rgba(6, 15, 29, 0.92);
+  --hero-fade-end: #060f1d;
+}

@@ -1,4 +1,9 @@
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
+import {
+  HeadContent,
+  Scripts,
+  createRootRoute,
+  useRouterState,
+} from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 import { Navbar } from '@/components/Navbar'
@@ -21,7 +26,7 @@ export const Route = createRootRoute({
         title: 'Desa Wisata Karangpakuan • Sumedang',
       },
     ],
-  links: [
+    links: [
       {
         rel: 'preconnect',
         href: 'https://fonts.googleapis.com',
@@ -45,16 +50,21 @@ export const Route = createRootRoute({
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  })
+  const isAdminRoute = pathname.startsWith('/admin')
+
   return (
     <html lang="id">
       <head>
         <HeadContent />
       </head>
       <body className="antialiased bg-white text-slate-900 flex flex-col min-h-screen">
-        <Navbar />
+        {!isAdminRoute && <Navbar />}
         <main className="flex-1">{children}</main>
-        <RencanakanKunjunganSection />
-        <Footer />
+        {!isAdminRoute && <RencanakanKunjunganSection />}
+        {!isAdminRoute && <Footer />}
         <TanStackDevtools
           config={{
             position: 'bottom-right',

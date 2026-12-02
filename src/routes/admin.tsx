@@ -1,0 +1,2267 @@
+import { useState } from 'react'
+import { createFileRoute, useRouter } from '@tanstack/react-router'
+import {
+  Lock,
+  LogOut,
+  Upload,
+  Plus,
+  Trash2,
+  Pencil,
+  CheckCircle2,
+  Building2,
+  MapPin,
+  Image as ImageIcon,
+  Briefcase,
+  ShoppingBag,
+  Newspaper,
+  ExternalLink,
+  Star,
+  Calendar,
+  X,
+} from 'lucide-react'
+import {
+  getAdminDashboardData,
+  loginAdmin,
+  logoutAdmin,
+  saveVillageProfile,
+  saveVillageVision,
+  saveVillageMission,
+  deleteVillageMission,
+  saveDestination,
+  deleteDestination,
+  saveGalleryMedia,
+  deleteGalleryMedia,
+  saveTourPackage,
+  deleteTourPackage,
+  saveLocalProduct,
+  deleteLocalProduct,
+  saveNewsArticle,
+  deleteNewsArticle,
+} from '@/queries/admin'
+
+type AdminTab =
+  | 'profil'
+  | 'destinasi'
+  | 'galeri'
+  | 'paket'
+  | 'produk'
+  | 'berita'
+
+type ArticleCategoryType = 'BERITA DESA' | 'AGENDA DESA'
+
+export const Route = createFileRoute('/admin')({
+  loader: async () => await getAdminDashboardData(),
+  component: AdminDashboardPage,
+})
+
+// Komponen Input Gambar + Upload langsung ke R2 + Tombol Reset
+function ImageUploaderField({
+  label,
+  value,
+  onChange,
+  accept = 'image/*,video/*',
+}: {
+  label: string
+  value: string
+  onChange: (url: string) => void
+  accept?: string
+}) {
+  const [uploading, setUploading] = useState(false)
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    setUploading(true)
+    try {
+      const formData = new FormData()
+      formData.append('file', file)
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      })
+      const json = (await res.json()) as { url?: string; error?: string }
+      if (res.ok && json.url) {
+        onChange(json.url)
+      } else {
+        alert(json.error || 'Gagal mengunggah file')
+      }
+    } catch {
+      alert('Terjadi kesalahan saat mengunggah file')
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  return (
+    <div className="space-y-1.5">
+      <label className="block text-xs font-bold text-slate-700">{label}</label>
+      <div className="flex flex-col sm:flex-row gap-2">
+        <input
+          type="text"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="URL file atau unggah ke R2..."
+          className="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-xs focus:border-[#0f3456] focus:outline-none"
+        />
+        <label className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[#0f3456] text-xs font-semibold cursor-pointer transition-colors shrink-0">
+          <Upload className="w-3.5 h-3.5" />
+          <span>{uploading ? 'Mengunggah...' : 'Upload R2'}</span>
+          <input
+            type="file"
+            accept={accept}
+            onChange={handleFileChange}
+            disabled={uploading}
+            className="hidden"
+          />
+        </label>
+        {value && (
+          <button
+            type="button"
+            title="Kosongkan gambar"
+            onClick={() => onChange('')}
+            className="inline-flex items-center justify-center px-2.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-600 text-xs font-semibold cursor-pointer shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </div>
+      {value && (
+        <div className="pt-1">
+          <img
+            src={value}
+            alt="Preview"
+            className="h-20 w-32 object-cover rounded-lg border border-slate-200 bg-slate-100"
+          />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function AdminDashboardPage() {
+  const data = Route.useLoaderData()
+  const router = useRouter()
+
+  const [password, setPassword] = useState('')
+  const [loginError, setLoginError] = useState('')
+  const [loggingIn, setLoggingIn] = useState(false)
+
+  const [activeTab, setActiveTab] = useState<AdminTab>('berita')
+  const [toast, setToast] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  const notify = (msg: string) => {
+    setToast(msg)
+    setTimeout(() => setToast(null), 3000)
+  }
+
+  // ==================== LOGIN VIEW ====================
+  if (!data.authenticated) {
+    const handleLogin = async (e: React.FormEvent) => {
+      e.preventDefault()
+      setLoggingIn(true)
+      setLoginError('')
+      try {
+        const res = await loginAdmin({ data: password })
+        if (res.success) {
+          await router.invalidate()
+        } else {
+          setLoginError(res.message)
+        }
+      } catch {
+        setLoginError('Gagal memproses login')
+      } finally {
+        setLoggingIn(false)
+      }
+    }
+
+    return (
+      <div className="min-h-screen bg-[#07192c] flex items-center justify-center px-4 pt-8 pb-12">
+        <div className="w-full max-w-md bg-white rounded-3xl p-8 shadow-2xl space-y-6">
+          <div className="text-center space-y-2">
+            <div className="w-12 h-12 rounded-2xl bg-sky-50 text-[#0f3456] flex items-center justify-center mx-auto">
+              <Lock className="w-6 h-6" />
+            </div>
+            <h1 className="text-2xl font-extrabold text-[#0f3456]">
+              Admin Desa Wisata
+            </h1>
+            <p className="text-xs text-slate-500">
+              Masuk untuk mengelola konten database Cloudflare D1 Karang Pakuan
+            </p>
+          </div>
+
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                Password Admin
+              </label>
+              <input
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Default: karangpakuan2026"
+                className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:border-[#0f3456] focus:outline-none"
+              />
+            </div>
+
+            {loginError && (
+              <p className="text-xs font-semibold text-red-600">{loginError}</p>
+            )}
+
+            <button
+              type="submit"
+              disabled={loggingIn}
+              className="w-full bg-[#0f3456] hover:bg-[#164775] text-white text-sm font-semibold py-3 rounded-xl transition-colors cursor-pointer"
+            >
+              {loggingIn ? 'Memeriksa...' : 'Masuk ke Dashboard'}
+            </button>
+          </form>
+        </div>
+      </div>
+    )
+  }
+
+  // ==================== STATE FORM TIAP MODUL ====================
+  // 1. Profil (Beranda + Gambar Halaman /profil)
+  const [profilForm, setProfilForm] = useState({
+    id: data.profil?.id,
+    title: data.profil?.title || 'Profil Karang Pakuan',
+    description: data.profil?.description || '',
+    imageUrl: data.profil?.imageUrl || '',
+    shortProfileImage: data.profil?.shortProfileImage || '',
+    historyImage: data.profil?.historyImage || '',
+    pokdarwisImage: data.profil?.pokdarwisImage || '',
+    whatsapp1: data.profil?.whatsapp1 || '6281318375641',
+    whatsapp2: data.profil?.whatsapp2 || '',
+    instagramHandle: data.profil?.instagramHandle || '@basisirmudademang',
+    tiktokHandle: data.profil?.tiktokHandle || '@basisirmudademang',
+  })
+
+  // 1b. Visi Desa (/profil)
+  const [visiForm, setVisiForm] = useState({
+    id: data.vision?.id,
+    period: data.vision?.period || 'PERIODE 2025 – 2030',
+    visionTitle:
+      data.vision?.visionTitle ||
+      'Terwujudnya Desa Wisata Karangpakuan yang Mandiri, Berbudaya, dan Berkelanjutan',
+    quote:
+      data.vision?.quote ||
+      '“Membangun pariwisata berbasis kearifan lokal dan kelestarian alam Waduk Jatigede untuk kesejahteraan masyarakat.”',
+  })
+
+  // 1c. Misi Desa (/profil)
+  const emptyMisiForm = {
+    id: undefined as number | undefined,
+    sortOrder: (data.missions?.length || 0) + 1,
+    title: '',
+    description: '',
+  }
+  const [misiForm, setMisiForm] = useState(emptyMisiForm)
+
+  // 2. Destinasi
+  const emptyDestForm = {
+    id: undefined as number | undefined,
+    title: '',
+    slug: '',
+    category: 'Wisata Alam',
+    badgeLocation: 'Basisir Muda Demang',
+    subLocation: 'Waduk Jatigede, Sumedang',
+    isFeatured: 1,
+    description: '',
+    imageUrl: '',
+    locationText: 'Desa Karangpakuan, Sumedang',
+    operatingHours: '08.00 – 17.00 WIB',
+    ticketPrice: 'Rp10.000',
+    ticketUnit: '/ orang',
+    highlightsText: 'Wisata Alam, Spot Foto, Camping Ground',
+  }
+  const [destForm, setDestForm] = useState(emptyDestForm)
+
+  // 3. Galeri
+  const emptyGaleriForm = {
+    id: undefined as number | undefined,
+    type: 'foto' as 'foto' | 'video',
+    title: '',
+    subtitle: '',
+    duration: '02:30',
+    mediaUrl: '',
+    thumbnailUrl: '',
+  }
+  const [galeriForm, setGaleriForm] = useState(emptyGaleriForm)
+
+  // 4. Paket Wisata
+  const emptyPaketForm = {
+    id: undefined as number | undefined,
+    title: '',
+    slug: '',
+    categoryBadge: 'EDUKASI & ALAM',
+    subLocation: 'Basisir Muda Demang',
+    duration: '1 Hari (08.00 – 16.00)',
+    capacity: 'Min. 10 Orang',
+    price: 'Rp85.000',
+    priceUnit: '/ orang',
+    isPopular: 0,
+    description: '',
+    facilitiesText: 'Pemandu lokal, Tiket masuk, Makan siang liwet, Dokumentasi',
+    imageUrl: '',
+  }
+  const [paketForm, setPaketForm] = useState(emptyPaketForm)
+
+  // 5. Produk Lokal UMKM
+  const emptyProdukForm = {
+    id: undefined as number | undefined,
+    productName: '',
+    badge: 'OLAHAN PANGAN',
+    badgeColor: 'bg-amber-600 text-white',
+    category: 'PRODUK UMKM DESA',
+    description: '',
+    price: 'Rp15.000 / pack',
+    imageUrl: '',
+    isFeatured: 1,
+  }
+  const [produkForm, setProdukForm] = useState(emptyProdukForm)
+
+  // 6. Berita & Agenda (Terpisah struktur isiannya)
+  const emptyBeritaForm = {
+    id: undefined as number | undefined,
+    category: 'BERITA DESA' as ArticleCategoryType,
+    title: '',
+    slug: '',
+    displayDate: '01 DES 2026',
+    // Field khusus BERITA DESA:
+    summary: '',
+    content: '',
+    // Field khusus AGENDA DESA:
+    eventTime: '08.00 – 16.00 WIB',
+    eventLocation: 'Kawasan Basisir Muda Demang (BMD)',
+    eventDescription: '',
+    imageUrl: '',
+  }
+  const [beritaForm, setBeritaForm] = useState(emptyBeritaForm)
+
+  const handleLogout = async () => {
+    await logoutAdmin()
+    await router.invalidate()
+  }
+
+  const featuredProductsCount = data.products.filter(
+    (p) => p.isFeatured === 1,
+  ).length
+
+  const tabs: {
+    id: AdminTab
+    label: string
+    icon: React.ReactNode
+    count?: number
+  }[] = [
+    {
+      id: 'berita',
+      label: 'Berita & Agenda',
+      icon: <Newspaper className="w-4 h-4" />,
+      count: data.articles.length,
+    },
+    {
+      id: 'destinasi',
+      label: 'Destinasi',
+      icon: <MapPin className="w-4 h-4" />,
+      count: data.destinations.length,
+    },
+    {
+      id: 'paket',
+      label: 'Paket Wisata',
+      icon: <Briefcase className="w-4 h-4" />,
+      count: data.packages.length,
+    },
+    {
+      id: 'produk',
+      label: 'Produk Lokal',
+      icon: <ShoppingBag className="w-4 h-4" />,
+      count: data.products.length,
+    },
+    {
+      id: 'galeri',
+      label: 'Galeri Media',
+      icon: <ImageIcon className="w-4 h-4" />,
+      count: data.galleries.length,
+    },
+    {
+      id: 'profil',
+      label: 'Profil Desa',
+      icon: <Building2 className="w-4 h-4" />,
+    },
+  ]
+
+  return (
+    <div className="min-h-screen bg-[#F1F5F9] text-slate-900 pt-8 pb-20">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        {/* Top Header */}
+        <div className="bg-[#0f3456] text-white rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-md">
+          <div>
+            <span className="text-[11px] font-bold tracking-widest uppercase text-sky-300">
+              CONTENT MANAGEMENT SYSTEM (D1 + R2)
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-extrabold mt-1">
+              Dashboard Admin Karang Pakuan
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-200 mt-1">
+              Data yang disimpan di sini langsung tersinkronisasi dengan seluruh
+              halaman publik website.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3 self-start sm:self-center">
+            <a
+              href="/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold transition-colors"
+            >
+              <span>Lihat Website</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-red-500/90 hover:bg-red-600 text-xs font-semibold transition-colors cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Keluar</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Toast Notifikasi */}
+        {toast && (
+          <div className="fixed bottom-6 right-6 z-50 bg-emerald-600 text-white px-5 py-3 rounded-2xl shadow-xl flex items-center gap-2 text-xs font-bold">
+            <CheckCircle2 className="w-4 h-4" />
+            <span>{toast}</span>
+          </div>
+        )}
+
+        {/* Navigasi Tab */}
+        <div className="flex flex-wrap gap-2 bg-white p-2 rounded-2xl border border-slate-200/80 shadow-2xs">
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                activeTab === tab.id
+                  ? 'bg-[#0f3456] text-white shadow-xs'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              {tab.icon}
+              <span>{tab.label}</span>
+              {typeof tab.count === 'number' && (
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] ${
+                    activeTab === tab.id
+                      ? 'bg-white/20 text-white'
+                      : 'bg-slate-200 text-slate-700'
+                  }`}
+                >
+                  {tab.count}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+
+        {/* ==================== TAB 1: BERITA & AGENDA ==================== */}
+        {activeTab === 'berita' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault()
+                setSaving(true)
+
+                const isAgenda = beritaForm.category === 'AGENDA DESA'
+                const payload = isAgenda
+                  ? {
+                      id: beritaForm.id,
+                      title: beritaForm.title,
+                      slug: beritaForm.slug,
+                      category: 'AGENDA DESA',
+                      displayDate: beritaForm.displayDate,
+                      summary: beritaForm.eventLocation,
+                      content: `Waktu Pelaksanaan: ${beritaForm.eventTime}\nLokasi Acara: ${beritaForm.eventLocation}\n\n${beritaForm.eventDescription}`,
+                      imageUrl: beritaForm.imageUrl,
+                    }
+                  : {
+                      id: beritaForm.id,
+                      title: beritaForm.title,
+                      slug: beritaForm.slug,
+                      category: 'BERITA DESA',
+                      displayDate: beritaForm.displayDate,
+                      summary: beritaForm.summary,
+                      content: beritaForm.content,
+                      imageUrl: beritaForm.imageUrl,
+                    }
+
+                await saveNewsArticle({ data: payload })
+                setBeritaForm(emptyBeritaForm)
+                setSaving(false)
+                notify(
+                  isAgenda
+                    ? 'Agenda Desa berhasil disimpan ke D1!'
+                    : 'Berita Desa berhasil disimpan ke D1!',
+                )
+                await router.invalidate()
+              }}
+              className="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-6 space-y-4 self-start"
+            >
+              <div>
+                <h2 className="text-lg font-extrabold text-[#0f3456]">
+                  {beritaForm.id
+                    ? `Edit ${beritaForm.category === 'AGENDA DESA' ? 'Agenda Desa' : 'Berita Desa'}`
+                    : 'Tambah Konten Informasi'}
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Pilih jenis konten terlebih dahulu untuk menyesuaikan format
+                  isian.
+                </p>
+              </div>
+
+              {/* Pilihan Jenis Konten (Hanya 2 Kategori) */}
+              <div className="grid grid-cols-2 gap-2.5 p-1.5 rounded-2xl bg-slate-100 border border-slate-200/80">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setBeritaForm({
+                      ...beritaForm,
+                      category: 'BERITA DESA',
+                    })
+                  }
+                  className={`inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    beritaForm.category === 'BERITA DESA'
+                      ? 'bg-[#0f3456] text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Newspaper className="w-3.5 h-3.5" />
+                  <span>Berita Desa</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setBeritaForm({
+                      ...beritaForm,
+                      category: 'AGENDA DESA',
+                    })
+                  }
+                  className={`inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    beritaForm.category === 'AGENDA DESA'
+                      ? 'bg-[#ea7c1d] text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Calendar className="w-3.5 h-3.5" />
+                  <span>Agenda Desa</span>
+                </button>
+              </div>
+
+              {beritaForm.category === 'BERITA DESA' ? (
+                /* ========== FORM KHUSUS BERITA DESA ========== */
+                <>
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700">
+                      Judul Berita
+                    </label>
+                    <input
+                      required
+                      value={beritaForm.title}
+                      onChange={(e) =>
+                        setBeritaForm({ ...beritaForm, title: e.target.value })
+                      }
+                      placeholder="Contoh: Pengembangan Kawasan Ekowisata Basisir Muda Demang"
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700">
+                      Tanggal Publikasi
+                    </label>
+                    <input
+                      required
+                      value={beritaForm.displayDate}
+                      onChange={(e) =>
+                        setBeritaForm({
+                          ...beritaForm,
+                          displayDate: e.target.value,
+                        })
+                      }
+                      placeholder="01 DES 2026"
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700">
+                      Ringkasan Singkat Berita (Lead)
+                    </label>
+                    <textarea
+                      required
+                      rows={2}
+                      value={beritaForm.summary}
+                      onChange={(e) =>
+                        setBeritaForm({
+                          ...beritaForm,
+                          summary: e.target.value,
+                        })
+                      }
+                      placeholder="Ringkasan 1–2 kalimat yang tampil pada kartu berita..."
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700">
+                      Isi Artikel Berita Lengkap (pisahkan paragraf dengan Enter
+                      2x)
+                    </label>
+                    <textarea
+                      required
+                      rows={6}
+                      value={beritaForm.content}
+                      onChange={(e) =>
+                        setBeritaForm({
+                          ...beritaForm,
+                          content: e.target.value,
+                        })
+                      }
+                      placeholder="Tulis isi lengkap berita desa di sini..."
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                    />
+                  </div>
+
+                  <ImageUploaderField
+                    label="Foto Utama Berita"
+                    value={beritaForm.imageUrl}
+                    onChange={(url) =>
+                      setBeritaForm({ ...beritaForm, imageUrl: url })
+                    }
+                  />
+                </>
+              ) : (
+                /* ========== FORM KHUSUS AGENDA DESA ========== */
+                <>
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700">
+                      Nama Agenda / Kegiatan
+                    </label>
+                    <input
+                      required
+                      value={beritaForm.title}
+                      onChange={(e) =>
+                        setBeritaForm({ ...beritaForm, title: e.target.value })
+                      }
+                      placeholder="Contoh: Festival Budaya & Parade Perahu Jatigede"
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">
+                        Tanggal Pelaksanaan
+                      </label>
+                      <input
+                        required
+                        value={beritaForm.displayDate}
+                        onChange={(e) =>
+                          setBeritaForm({
+                            ...beritaForm,
+                            displayDate: e.target.value,
+                          })
+                        }
+                        placeholder="25 DES 2026"
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">
+                        Waktu / Jam Acara
+                      </label>
+                      <input
+                        required
+                        value={beritaForm.eventTime}
+                        onChange={(e) =>
+                          setBeritaForm({
+                            ...beritaForm,
+                            eventTime: e.target.value,
+                          })
+                        }
+                        placeholder="08.00 – 16.00 WIB"
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700">
+                      Lokasi Pelaksanaan Acara
+                    </label>
+                    <input
+                      required
+                      value={beritaForm.eventLocation}
+                      onChange={(e) =>
+                        setBeritaForm({
+                          ...beritaForm,
+                          eventLocation: e.target.value,
+                        })
+                      }
+                      placeholder="Contoh: Kawasan Basisir Muda Demang (BMD)"
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700">
+                      Deskripsi &amp; Rangkaian Agenda
+                    </label>
+                    <textarea
+                      required
+                      rows={5}
+                      value={beritaForm.eventDescription}
+                      onChange={(e) =>
+                        setBeritaForm({
+                          ...beritaForm,
+                          eventDescription: e.target.value,
+                        })
+                      }
+                      placeholder="Jelaskan tujuan acara, susunan kegiatan, dan peserta yang dapat hadir..."
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                    />
+                  </div>
+
+                  <ImageUploaderField
+                    label="Poster / Banner Agenda (Opsional)"
+                    value={beritaForm.imageUrl}
+                    onChange={(url) =>
+                      setBeritaForm({ ...beritaForm, imageUrl: url })
+                    }
+                  />
+                </>
+              )}
+
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#ea7c1d] hover:bg-[#d66d12] text-white text-xs font-bold py-2.5 rounded-xl cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>
+                    {saving
+                      ? 'Menyimpan...'
+                      : beritaForm.id
+                        ? 'Simpan Perubahan'
+                        : beritaForm.category === 'AGENDA DESA'
+                          ? 'Publikasikan Agenda'
+                          : 'Publikasikan Berita'}
+                  </span>
+                </button>
+                {beritaForm.id && (
+                  <button
+                    type="button"
+                    onClick={() => setBeritaForm(emptyBeritaForm)}
+                    className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600 cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                )}
+              </div>
+            </form>
+
+            {/* Daftar Berita & Agenda */}
+            <div className="lg:col-span-7 space-y-3">
+              {data.articles.length === 0 ? (
+                <div className="bg-white rounded-3xl border border-slate-200 p-8 text-center text-xs text-slate-500">
+                  Belum ada data di tabel <code>berita</code> D1. Tambahkan
+                  Berita Desa atau Agenda Desa lewat form di sebelah kiri.
+                </div>
+              ) : (
+                data.articles.map((item) => {
+                  const isAgenda = item.category
+                    .toUpperCase()
+                    .includes('AGENDA')
+
+                  return (
+                    <div
+                      key={item.id}
+                      className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-4"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                              isAgenda
+                                ? 'bg-orange-100 text-[#ea7c1d]'
+                                : 'bg-sky-100 text-[#0f3456]'
+                            }`}
+                          >
+                            {isAgenda ? 'AGENDA DESA' : 'BERITA DESA'}
+                          </span>
+                          <span className="text-[10px] font-bold text-slate-400 uppercase">
+                            {item.displayDate}
+                          </span>
+                        </div>
+                        <h3 className="text-sm font-bold text-[#0f3456] truncate">
+                          {item.title}
+                        </h3>
+                        <p className="text-xs text-slate-500 truncate">
+                          {item.summary}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          title="Edit"
+                          onClick={() => {
+                            if (isAgenda) {
+                              // Parse waktu & deskripsi jika berasal dari format agenda
+                              const lines = (item.content || '').split('\n')
+                              const timeLine = lines.find((l) =>
+                                l.startsWith('Waktu Pelaksanaan:'),
+                              )
+                              const parsedTime = timeLine
+                                ? timeLine
+                                    .replace('Waktu Pelaksanaan:', '')
+                                    .trim()
+                                : '08.00 – 16.00 WIB'
+                              const cleanDesc = lines
+                                .filter(
+                                  (l) =>
+                                    !l.startsWith('Waktu Pelaksanaan:') &&
+                                    !l.startsWith('Lokasi Acara:'),
+                                )
+                                .join('\n')
+                                .trim()
+
+                              setBeritaForm({
+                                id: item.id,
+                                category: 'AGENDA DESA',
+                                title: item.title,
+                                slug: item.slug,
+                                displayDate: item.displayDate,
+                                summary: '',
+                                content: '',
+                                eventTime: parsedTime,
+                                eventLocation: item.summary,
+                                eventDescription: cleanDesc || item.content,
+                                imageUrl: item.imageUrl || '',
+                              })
+                            } else {
+                              setBeritaForm({
+                                id: item.id,
+                                category: 'BERITA DESA',
+                                title: item.title,
+                                slug: item.slug,
+                                displayDate: item.displayDate,
+                                summary: item.summary,
+                                content: item.content,
+                                eventTime: '08.00 – 16.00 WIB',
+                                eventLocation:
+                                  'Kawasan Basisir Muda Demang (BMD)',
+                                eventDescription: '',
+                                imageUrl: item.imageUrl || '',
+                              })
+                            }
+                          }}
+                          className="p-2 rounded-lg bg-sky-50 text-[#0f3456] hover:bg-sky-100 cursor-pointer"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          title="Hapus"
+                          onClick={async () => {
+                            if (!confirm('Hapus konten ini?')) return
+                            await deleteNewsArticle({ data: item.id })
+                            notify('Konten dihapus')
+                            await router.invalidate()
+                          }}
+                          className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  )
+                })
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ==================== TAB 2: DESTINASI ==================== */}
+        {activeTab === 'destinasi' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault()
+                setSaving(true)
+                await saveDestination({ data: destForm })
+                setDestForm(emptyDestForm)
+                setSaving(false)
+                notify('Destinasi berhasil disimpan ke D1!')
+                await router.invalidate()
+              }}
+              className="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-6 space-y-4 self-start"
+            >
+              <h2 className="text-lg font-extrabold text-[#0f3456]">
+                {destForm.id ? 'Edit Destinasi' : 'Tambah Destinasi'}
+              </h2>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">
+                  Nama Destinasi
+                </label>
+                <input
+                  required
+                  value={destForm.title}
+                  onChange={(e) =>
+                    setDestForm({ ...destForm, title: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">
+                    Kategori
+                  </label>
+                  <input
+                    required
+                    value={destForm.category}
+                    onChange={(e) =>
+                      setDestForm({ ...destForm, category: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">
+                    Harga Tiket
+                  </label>
+                  <input
+                    value={destForm.ticketPrice}
+                    onChange={(e) =>
+                      setDestForm({ ...destForm, ticketPrice: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">
+                    Jam Operasional
+                  </label>
+                  <input
+                    value={destForm.operatingHours}
+                    onChange={(e) =>
+                      setDestForm({
+                        ...destForm,
+                        operatingHours: e.target.value,
+                      })
+                    }
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">
+                    Lokasi Singkat
+                  </label>
+                  <input
+                    value={destForm.subLocation}
+                    onChange={(e) =>
+                      setDestForm({ ...destForm, subLocation: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">
+                  Deskripsi Destinasi
+                </label>
+                <textarea
+                  required
+                  rows={4}
+                  value={destForm.description}
+                  onChange={(e) =>
+                    setDestForm({ ...destForm, description: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">
+                  Daya Tarik Utama (pisahkan dengan koma)
+                </label>
+                <input
+                  value={destForm.highlightsText}
+                  onChange={(e) =>
+                    setDestForm({
+                      ...destForm,
+                      highlightsText: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                />
+              </div>
+
+              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={destForm.isFeatured === 1}
+                  onChange={(e) =>
+                    setDestForm({
+                      ...destForm,
+                      isFeatured: e.target.checked ? 1 : 0,
+                    })
+                  }
+                />
+                <span>Tampilkan sebagai Destinasi Unggulan di Beranda</span>
+              </label>
+
+              <ImageUploaderField
+                label="Foto Destinasi"
+                value={destForm.imageUrl}
+                onChange={(url) =>
+                  setDestForm({ ...destForm, imageUrl: url })
+                }
+              />
+
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="flex-1 bg-[#ea7c1d] hover:bg-[#d66d12] text-white text-xs font-bold py-2.5 rounded-xl cursor-pointer"
+                >
+                  {saving
+                    ? 'Menyimpan...'
+                    : destForm.id
+                      ? 'Simpan Perubahan'
+                      : 'Simpan Destinasi'}
+                </button>
+                {destForm.id && (
+                  <button
+                    type="button"
+                    onClick={() => setDestForm(emptyDestForm)}
+                    className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600 cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                )}
+              </div>
+            </form>
+
+            <div className="lg:col-span-7 space-y-3">
+              {data.destinations.map((item) => (
+                <div
+                  key={item.id}
+                  className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-4"
+                >
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-bold text-sky-700 uppercase">
+                      {item.category} • {item.ticketPrice}
+                    </span>
+                    <h3 className="text-sm font-bold text-[#0f3456] truncate">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs text-slate-500 truncate">
+                      {item.description}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDestForm({
+                          id: item.id,
+                          title: item.title,
+                          slug: item.slug,
+                          category: item.category,
+                          badgeLocation: item.badgeLocation || '',
+                          subLocation: item.subLocation || '',
+                          isFeatured: item.isFeatured ?? 1,
+                          description: item.description,
+                          imageUrl: item.imageUrl || '',
+                          locationText: item.locationText || '',
+                          operatingHours: item.operatingHours || '',
+                          ticketPrice: item.ticketPrice || '',
+                          ticketUnit: item.ticketUnit || '/ orang',
+                          highlightsText: item.highlightsJson
+                            ? JSON.parse(item.highlightsJson).join(', ')
+                            : '',
+                        })
+                      }
+                      className="p-2 rounded-lg bg-sky-50 text-[#0f3456] hover:bg-sky-100 cursor-pointer"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!confirm('Hapus destinasi ini?')) return
+                        await deleteDestination({ data: item.id })
+                        notify('Destinasi dihapus')
+                        await router.invalidate()
+                      }}
+                      className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ==================== TAB 3: PAKET WISATA ==================== */}
+        {activeTab === 'paket' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault()
+                setSaving(true)
+                await saveTourPackage({ data: paketForm })
+                setPaketForm(emptyPaketForm)
+                setSaving(false)
+                notify('Paket wisata berhasil disimpan!')
+                await router.invalidate()
+              }}
+              className="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-6 space-y-4 self-start"
+            >
+              <h2 className="text-lg font-extrabold text-[#0f3456]">
+                {paketForm.id ? 'Edit Paket Wisata' : 'Tambah Paket Wisata'}
+              </h2>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">
+                  Nama Paket
+                </label>
+                <input
+                  required
+                  value={paketForm.title}
+                  onChange={(e) =>
+                    setPaketForm({ ...paketForm, title: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">
+                    Badge Kategori
+                  </label>
+                  <input
+                    required
+                    value={paketForm.categoryBadge}
+                    onChange={(e) =>
+                      setPaketForm({
+                        ...paketForm,
+                        categoryBadge: e.target.value,
+                      })
+                    }
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">
+                    Harga
+                  </label>
+                  <input
+                    required
+                    value={paketForm.price}
+                    onChange={(e) =>
+                      setPaketForm({ ...paketForm, price: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">
+                    Durasi
+                  </label>
+                  <input
+                    required
+                    value={paketForm.duration}
+                    onChange={(e) =>
+                      setPaketForm({ ...paketForm, duration: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">
+                    Kapasitas
+                  </label>
+                  <input
+                    required
+                    value={paketForm.capacity}
+                    onChange={(e) =>
+                      setPaketForm({ ...paketForm, capacity: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">
+                  Sub Lokasi
+                </label>
+                <input
+                  required
+                  value={paketForm.subLocation}
+                  onChange={(e) =>
+                    setPaketForm({ ...paketForm, subLocation: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">
+                  Deskripsi Paket
+                </label>
+                <textarea
+                  required
+                  rows={3}
+                  value={paketForm.description}
+                  onChange={(e) =>
+                    setPaketForm({ ...paketForm, description: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">
+                  Fasilitas (pisahkan dengan koma)
+                </label>
+                <input
+                  required
+                  value={paketForm.facilitiesText}
+                  onChange={(e) =>
+                    setPaketForm({
+                      ...paketForm,
+                      facilitiesText: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                />
+              </div>
+
+              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={paketForm.isPopular === 1}
+                  onChange={(e) =>
+                    setPaketForm({
+                      ...paketForm,
+                      isPopular: e.target.checked ? 1 : 0,
+                    })
+                  }
+                />
+                <span>Tandai sebagai Paket Terpopuler</span>
+              </label>
+
+              <ImageUploaderField
+                label="Foto Paket Wisata"
+                value={paketForm.imageUrl}
+                onChange={(url) =>
+                  setPaketForm({ ...paketForm, imageUrl: url })
+                }
+              />
+
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="flex-1 bg-[#ea7c1d] hover:bg-[#d66d12] text-white text-xs font-bold py-2.5 rounded-xl cursor-pointer"
+                >
+                  {saving
+                    ? 'Menyimpan...'
+                    : paketForm.id
+                      ? 'Simpan Perubahan'
+                      : 'Simpan Paket Wisata'}
+                </button>
+                {paketForm.id && (
+                  <button
+                    type="button"
+                    onClick={() => setPaketForm(emptyPaketForm)}
+                    className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600 cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                )}
+              </div>
+            </form>
+
+            <div className="lg:col-span-7 space-y-3">
+              {data.packages.map((item) => (
+                <div
+                  key={item.id}
+                  className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-4"
+                >
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-bold text-[#ea7c1d] uppercase">
+                      {item.categoryBadge} • {item.price} {item.priceUnit}
+                    </span>
+                    <h3 className="text-sm font-bold text-[#0f3456] truncate">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs text-slate-500 truncate">
+                      {item.description}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPaketForm({
+                          id: item.id,
+                          title: item.title,
+                          slug: item.slug,
+                          categoryBadge: item.categoryBadge,
+                          subLocation: item.subLocation,
+                          duration: item.duration,
+                          capacity: item.capacity,
+                          price: item.price,
+                          priceUnit: item.priceUnit || '/ orang',
+                          isPopular: item.isPopular ?? 0,
+                          description: item.description,
+                          facilitiesText: item.facilitiesJson
+                            ? JSON.parse(item.facilitiesJson).join(', ')
+                            : '',
+                          imageUrl: item.imageUrl || '',
+                        })
+                      }
+                      className="p-2 rounded-lg bg-sky-50 text-[#0f3456] hover:bg-sky-100 cursor-pointer"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!confirm('Hapus paket wisata ini?')) return
+                        await deleteTourPackage({ data: item.id })
+                        notify('Paket wisata dihapus')
+                        await router.invalidate()
+                      }}
+                      className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ==================== TAB 4: PRODUK LOKAL UMKM ==================== */}
+        {activeTab === 'produk' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault()
+                setSaving(true)
+                await saveLocalProduct({ data: produkForm })
+                setProdukForm(emptyProdukForm)
+                setSaving(false)
+                notify(
+                  produkForm.id
+                    ? 'Perubahan produk lokal berhasil disimpan!'
+                    : 'Produk lokal baru berhasil ditambahkan!',
+                )
+                await router.invalidate()
+              }}
+              className="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-6 space-y-4 self-start"
+            >
+              <div>
+                <h2 className="text-lg font-extrabold text-[#0f3456]">
+                  {produkForm.id
+                    ? 'Edit Produk Lokal UMKM'
+                    : 'Tambah Produk Lokal UMKM'}
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Semua produk tampil di halaman <code>/produk-lokal</code>.
+                  Produk dengan tanda unggulan juga tampil di Beranda.
+                </p>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">
+                  Nama Produk
+                </label>
+                <input
+                  required
+                  value={produkForm.productName}
+                  onChange={(e) =>
+                    setProdukForm({
+                      ...produkForm,
+                      productName: e.target.value,
+                    })
+                  }
+                  placeholder="Contoh: Keripik Singkong"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">
+                    Label Jenis
+                  </label>
+                  <input
+                    required
+                    value={produkForm.badge}
+                    onChange={(e) =>
+                      setProdukForm({ ...produkForm, badge: e.target.value })
+                    }
+                    placeholder="OLAHAN PANGAN"
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">
+                    Kategori UMKM
+                  </label>
+                  <input
+                    required
+                    value={produkForm.category}
+                    onChange={(e) =>
+                      setProdukForm({ ...produkForm, category: e.target.value })
+                    }
+                    placeholder="PRODUK UMKM DESA"
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">
+                  Harga &amp; Satuan
+                </label>
+                <input
+                  required
+                  value={produkForm.price}
+                  onChange={(e) =>
+                    setProdukForm({ ...produkForm, price: e.target.value })
+                  }
+                  placeholder="Rp15.000 / pack"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">
+                  Deskripsi Produk
+                </label>
+                <textarea
+                  required
+                  rows={3}
+                  value={produkForm.description}
+                  onChange={(e) =>
+                    setProdukForm({
+                      ...produkForm,
+                      description: e.target.value,
+                    })
+                  }
+                  placeholder="Jelaskan keunikan, bahan baku lokal, dan rasa produk..."
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                />
+              </div>
+
+              <label className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50/80 border border-amber-200/80 text-xs cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={produkForm.isFeatured === 1}
+                  onChange={(e) =>
+                    setProdukForm({
+                      ...produkForm,
+                      isFeatured: e.target.checked ? 1 : 0,
+                    })
+                  }
+                  className="mt-0.5 accent-amber-600"
+                />
+                <div>
+                  <span className="font-bold text-amber-900 block">
+                    ★ Tampilkan sebagai Produk Unggulan di Beranda
+                  </span>
+                  <span className="text-[11px] text-amber-800/80">
+                    Produk ini akan muncul di section &ldquo;Produk Lokal
+                    Unggulan&rdquo; pada halaman utama (maks. 3 produk).
+                  </span>
+                </div>
+              </label>
+
+              <ImageUploaderField
+                label="Foto Produk"
+                value={produkForm.imageUrl}
+                onChange={(url) =>
+                  setProdukForm({ ...produkForm, imageUrl: url })
+                }
+              />
+
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#ea7c1d] hover:bg-[#d66d12] text-white text-xs font-bold py-2.5 rounded-xl cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>
+                    {saving
+                      ? 'Menyimpan...'
+                      : produkForm.id
+                        ? 'Simpan Perubahan'
+                        : 'Simpan Produk'}
+                  </span>
+                </button>
+
+                {produkForm.id && (
+                  <button
+                    type="button"
+                    onClick={() => setProdukForm(emptyProdukForm)}
+                    className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600 cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                )}
+              </div>
+            </form>
+
+            {/* Daftar Produk Lokal */}
+            <div className="lg:col-span-7 space-y-3">
+              <div className="bg-white rounded-2xl border border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-slate-600">
+                  Total Produk:{' '}
+                  <strong className="text-[#0f3456]">
+                    {data.products.length}
+                  </strong>
+                </p>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800">
+                  <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+                  <span>
+                    Ditampilkan di Beranda: {featuredProductsCount} produk
+                  </span>
+                </span>
+              </div>
+
+              {data.products.length === 0 ? (
+                <div className="bg-white rounded-3xl border border-slate-200 p-8 text-center text-xs text-slate-500">
+                  Belum ada produk lokal di database D1. Tambahkan produk
+                  pertama melalui form di sebelah kiri.
+                </div>
+              ) : (
+                data.products.map((item) => {
+                  const isFeatured = item.isFeatured === 1
+
+                  return (
+                    <div
+                      key={item.id}
+                      className={`bg-white rounded-2xl border p-4 flex items-center justify-between gap-4 transition-all ${
+                        isFeatured
+                          ? 'border-amber-300 shadow-2xs'
+                          : 'border-slate-200'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div className="w-16 h-16 rounded-xl bg-slate-900 overflow-hidden shrink-0 border border-slate-200">
+                          {item.imageUrl ? (
+                            <img
+                              src={item.imageUrl}
+                              alt={item.productName}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-[10px] text-slate-400">
+                              No Img
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {isFeatured && (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-[10px] font-extrabold text-amber-900">
+                                <Star className="w-3 h-3 fill-amber-500 text-amber-600" />
+                                <span>Unggulan Beranda</span>
+                              </span>
+                            )}
+                            <span className="text-[10px] font-bold text-emerald-700 uppercase">
+                              {item.badge}
+                              {item.price ? ` • ${item.price}` : ''}
+                            </span>
+                          </div>
+
+                          <h3 className="text-sm font-bold text-[#0f3456] truncate">
+                            {item.productName}
+                          </h3>
+                          <p className="text-xs text-slate-500 truncate">
+                            {item.description}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          title={
+                            isFeatured
+                              ? 'Hapus dari Produk Unggulan Beranda'
+                              : 'Tampilkan di Produk Unggulan Beranda'
+                          }
+                          onClick={async () => {
+                            await saveLocalProduct({
+                              data: {
+                                id: item.id,
+                                productName: item.productName,
+                                badge: item.badge,
+                                badgeColor:
+                                  item.badgeColor || 'bg-amber-600 text-white',
+                                category: item.category,
+                                description: item.description,
+                                price: item.price || '',
+                                imageUrl: item.imageUrl || '',
+                                isFeatured: isFeatured ? 0 : 1,
+                              },
+                            })
+                            notify(
+                              isFeatured
+                                ? `"${item.productName}" dilepas dari Unggulan Beranda`
+                                : `"${item.productName}" ditandai sebagai Unggulan Beranda!`,
+                            )
+                            await router.invalidate()
+                          }}
+                          className={`p-2 rounded-lg border transition-colors cursor-pointer ${
+                            isFeatured
+                              ? 'bg-amber-100 border-amber-300 text-amber-700 hover:bg-amber-200'
+                              : 'bg-slate-50 border-slate-200 text-slate-400 hover:text-amber-600 hover:bg-amber-50'
+                          }`}
+                        >
+                          <Star
+                            className={`w-3.5 h-3.5 ${
+                              isFeatured ? 'fill-amber-500' : ''
+                            }`}
+                          />
+                        </button>
+
+                        <button
+                          type="button"
+                          title="Edit Produk"
+                          onClick={() =>
+                            setProdukForm({
+                              id: item.id,
+                              productName: item.productName,
+                              badge: item.badge,
+                              badgeColor:
+                                item.badgeColor || 'bg-amber-600 text-white',
+                              category: item.category,
+                              description: item.description,
+                              price: item.price || '',
+                              imageUrl: item.imageUrl || '',
+                              isFeatured: item.isFeatured ?? 1,
+                            })
+                          }
+                          className="p-2 rounded-lg bg-sky-50 text-[#0f3456] hover:bg-sky-100 cursor-pointer"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+
+                        <button
+                          type="button"
+                          title="Hapus Produk"
+                          onClick={async () => {
+                            if (!confirm('Hapus produk ini?')) return
+                            await deleteLocalProduct({ data: item.id })
+                            notify('Produk dihapus')
+                            await router.invalidate()
+                          }}
+                          className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  )
+                })
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ==================== TAB 5: GALERI MEDIA (LENGKAP CRUD) ==================== */}
+        {activeTab === 'galeri' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault()
+                setSaving(true)
+                await saveGalleryMedia({ data: galeriForm })
+                setGaleriForm(emptyGaleriForm)
+                setSaving(false)
+                notify(
+                  galeriForm.id
+                    ? 'Media galeri berhasil diperbarui!'
+                    : 'Media galeri berhasil ditambahkan!',
+                )
+                await router.invalidate()
+              }}
+              className="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-6 space-y-4 self-start"
+            >
+              <h2 className="text-lg font-extrabold text-[#0f3456]">
+                {galeriForm.id
+                  ? 'Edit Foto / Video Galeri'
+                  : 'Tambah Foto / Video Galeri'}
+              </h2>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">
+                    Tipe Media
+                  </label>
+                  <select
+                    value={galeriForm.type}
+                    onChange={(e) =>
+                      setGaleriForm({
+                        ...galeriForm,
+                        type: e.target.value as 'foto' | 'video',
+                      })
+                    }
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs bg-white"
+                  >
+                    <option value="foto">Foto</option>
+                    <option value="video">Video</option>
+                  </select>
+                </div>
+
+                {galeriForm.type === 'video' && (
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700">
+                      Durasi Video
+                    </label>
+                    <input
+                      value={galeriForm.duration}
+                      onChange={(e) =>
+                        setGaleriForm({
+                          ...galeriForm,
+                          duration: e.target.value,
+                        })
+                      }
+                      placeholder="03:24"
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">
+                  Judul Media
+                </label>
+                <input
+                  required
+                  value={galeriForm.title}
+                  onChange={(e) =>
+                    setGaleriForm({ ...galeriForm, title: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">
+                  {galeriForm.type === 'foto'
+                    ? 'Lokasi Foto (misal: Telaga Biru Pakuan)'
+                    : 'Deskripsi Singkat Video'}
+                </label>
+                <input
+                  value={galeriForm.subtitle}
+                  onChange={(e) =>
+                    setGaleriForm({ ...galeriForm, subtitle: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                />
+              </div>
+
+              <ImageUploaderField
+                label={
+                  galeriForm.type === 'foto' ? 'File Foto' : 'File Video / URL'
+                }
+                value={galeriForm.mediaUrl}
+                onChange={(url) =>
+                  setGaleriForm({ ...galeriForm, mediaUrl: url })
+                }
+              />
+
+              {galeriForm.type === 'video' && (
+                <ImageUploaderField
+                  label="Thumbnail Cover Video (Opsional)"
+                  value={galeriForm.thumbnailUrl}
+                  accept="image/*"
+                  onChange={(url) =>
+                    setGaleriForm({ ...galeriForm, thumbnailUrl: url })
+                  }
+                />
+              )}
+
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="flex-1 bg-[#ea7c1d] hover:bg-[#d66d12] text-white text-xs font-bold py-2.5 rounded-xl cursor-pointer"
+                >
+                  {saving
+                    ? 'Menyimpan...'
+                    : galeriForm.id
+                      ? 'Simpan Perubahan'
+                      : 'Tambahkan ke Galeri'}
+                </button>
+                {galeriForm.id && (
+                  <button
+                    type="button"
+                    onClick={() => setGaleriForm(emptyGaleriForm)}
+                    className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600 cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                )}
+              </div>
+            </form>
+
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3 self-start">
+              {data.galleries.map((item) => (
+                <div
+                  key={item.id}
+                  className="bg-white rounded-2xl border border-slate-200 p-3.5 flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-14 h-14 rounded-xl bg-slate-900 overflow-hidden shrink-0 border border-slate-200">
+                      {item.thumbnailUrl || item.mediaUrl ? (
+                        <img
+                          src={item.thumbnailUrl || item.mediaUrl || ''}
+                          alt={item.title}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-[10px] text-slate-400">
+                          {item.type.toUpperCase()}
+                        </div>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-[10px] font-bold uppercase text-sky-700">
+                        {item.type} {item.duration ? `• ${item.duration}` : ''}
+                      </span>
+                      <h3 className="text-xs font-bold text-[#0f3456] truncate">
+                        {item.title}
+                      </h3>
+                      <p className="text-[11px] text-slate-500 truncate">
+                        {item.subtitle}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      title="Edit Media"
+                      onClick={() =>
+                        setGaleriForm({
+                          id: item.id,
+                          type:
+                            item.type === 'video' ? 'video' : ('foto' as const),
+                          title: item.title,
+                          subtitle: item.subtitle || '',
+                          duration: item.duration || '02:30',
+                          mediaUrl: item.mediaUrl || '',
+                          thumbnailUrl: item.thumbnailUrl || '',
+                        })
+                      }
+                      className="p-2 rounded-lg bg-sky-50 text-[#0f3456] hover:bg-sky-100 cursor-pointer"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      title="Hapus Media"
+                      onClick={async () => {
+                        if (!confirm('Hapus media galeri ini?')) return
+                        await deleteGalleryMedia({ data: item.id })
+                        notify('Media dihapus')
+                        await router.invalidate()
+                      }}
+                      className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ==================== TAB 6: PROFIL DESA & HALAMAN /PROFIL ==================== */}
+        {activeTab === 'profil' && (
+          <div className="space-y-8">
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault()
+                setSaving(true)
+                await saveVillageProfile({ data: profilForm })
+                setSaving(false)
+                notify(
+                  'Pengaturan Profil Beranda & Gambar Halaman /profil disimpan!',
+                )
+                await router.invalidate()
+              }}
+              className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 space-y-5"
+            >
+              <div>
+                <h2 className="text-lg font-extrabold text-[#0f3456]">
+                  Pengaturan Gambar &amp; Informasi Profil Desa
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Mengatur gambar di Beranda maupun 3 foto utama di halaman{' '}
+                  <code>/profil</code>.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div className="space-y-4">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700">
+                      Judul Profil (Beranda)
+                    </label>
+                    <input
+                      required
+                      value={profilForm.title}
+                      onChange={(e) =>
+                        setProfilForm({ ...profilForm, title: e.target.value })
+                      }
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700">
+                      Deskripsi Profil (Beranda)
+                    </label>
+                    <textarea
+                      required
+                      rows={4}
+                      value={profilForm.description}
+                      onChange={(e) =>
+                        setProfilForm({
+                          ...profilForm,
+                          description: e.target.value,
+                        })
+                      }
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">
+                        WhatsApp Utama
+                      </label>
+                      <input
+                        value={profilForm.whatsapp1}
+                        onChange={(e) =>
+                          setProfilForm({
+                            ...profilForm,
+                            whatsapp1: e.target.value,
+                          })
+                        }
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">
+                        WhatsApp Cadangan
+                      </label>
+                      <input
+                        value={profilForm.whatsapp2}
+                        onChange={(e) =>
+                          setProfilForm({
+                            ...profilForm,
+                            whatsapp2: e.target.value,
+                          })
+                        }
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <ImageUploaderField
+                    label="1. Foto Profil di Halaman Beranda (/)"
+                    value={profilForm.imageUrl}
+                    onChange={(url) =>
+                      setProfilForm({ ...profilForm, imageUrl: url })
+                    }
+                  />
+
+                  <ImageUploaderField
+                    label="2. Foto 'Profil Singkat Desa' (Halaman /profil)"
+                    value={profilForm.shortProfileImage}
+                    onChange={(url) =>
+                      setProfilForm({ ...profilForm, shortProfileImage: url })
+                    }
+                  />
+
+                  <ImageUploaderField
+                    label="3. Foto Bagian 'Sejarah Desa' (Halaman /profil)"
+                    value={profilForm.historyImage}
+                    onChange={(url) =>
+                      setProfilForm({ ...profilForm, historyImage: url })
+                    }
+                  />
+
+                  <ImageUploaderField
+                    label="4. Foto Bagian 'Struktur Pokdarwis' (Halaman /profil)"
+                    value={profilForm.pokdarwisImage}
+                    onChange={(url) =>
+                      setProfilForm({ ...profilForm, pokdarwisImage: url })
+                    }
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={saving}
+                className="bg-[#0f3456] hover:bg-[#164775] text-white text-xs font-bold px-6 py-3 rounded-xl cursor-pointer"
+              >
+                {saving ? 'Menyimpan...' : 'Simpan Semua Gambar & Profil'}
+              </button>
+            </form>
+
+            {/* Form Visi & Misi untuk Halaman /profil */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault()
+                  setSaving(true)
+                  await saveVillageVision({ data: visiForm })
+                  setSaving(false)
+                  notify('Visi Desa di halaman /profil diperbarui!')
+                  await router.invalidate()
+                }}
+                className="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-6 space-y-4 self-start"
+              >
+                <h3 className="text-base font-extrabold text-[#0f3456]">
+                  Visi Desa (Halaman /profil)
+                </h3>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">
+                    Periode
+                  </label>
+                  <input
+                    required
+                    value={visiForm.period}
+                    onChange={(e) =>
+                      setVisiForm({ ...visiForm, period: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">
+                    Judul Visi
+                  </label>
+                  <textarea
+                    required
+                    rows={2}
+                    value={visiForm.visionTitle}
+                    onChange={(e) =>
+                      setVisiForm({ ...visiForm, visionTitle: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">
+                    Kutipan Visi
+                  </label>
+                  <textarea
+                    required
+                    rows={3}
+                    value={visiForm.quote}
+                    onChange={(e) =>
+                      setVisiForm({ ...visiForm, quote: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="w-full bg-[#ea7c1d] hover:bg-[#d66d12] text-white text-xs font-bold py-2.5 rounded-xl cursor-pointer"
+                >
+                  {saving ? 'Menyimpan...' : 'Simpan Visi Desa'}
+                </button>
+              </form>
+
+              <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200 p-6 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-base font-extrabold text-[#0f3456]">
+                    {misiForm.id
+                      ? 'Edit Misi Desa'
+                      : 'Daftar Misi Desa (Halaman /profil)'}
+                  </h3>
+                  {misiForm.id && (
+                    <button
+                      type="button"
+                      onClick={() => setMisiForm(emptyMisiForm)}
+                      className="text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer"
+                    >
+                      Batal Edit
+                    </button>
+                  )}
+                </div>
+
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault()
+                    setSaving(true)
+                    await saveVillageMission({ data: misiForm })
+                    setMisiForm({
+                      id: undefined,
+                      sortOrder: (data.missions?.length || 0) + 2,
+                      title: '',
+                      description: '',
+                    })
+                    setSaving(false)
+                    notify(
+                      misiForm.id
+                        ? 'Perubahan Misi Desa disimpan!'
+                        : 'Misi Desa baru disimpan!',
+                    )
+                    await router.invalidate()
+                  }}
+                  className="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200/80"
+                >
+                  <input
+                    type="number"
+                    min={1}
+                    value={misiForm.sortOrder}
+                    onChange={(e) =>
+                      setMisiForm({
+                        ...misiForm,
+                        sortOrder: Number(e.target.value),
+                      })
+                    }
+                    className="sm:col-span-2 rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white"
+                    placeholder="No"
+                  />
+                  <input
+                    required
+                    value={misiForm.title}
+                    onChange={(e) =>
+                      setMisiForm({ ...misiForm, title: e.target.value })
+                    }
+                    className="sm:col-span-4 rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white"
+                    placeholder="Judul Misi"
+                  />
+                  <input
+                    required
+                    value={misiForm.description}
+                    onChange={(e) =>
+                      setMisiForm({ ...misiForm, description: e.target.value })
+                    }
+                    className="sm:col-span-4 rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white"
+                    placeholder="Deskripsi singkat"
+                  />
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="sm:col-span-2 bg-[#0f3456] hover:bg-[#164775] text-white text-xs font-bold py-2 rounded-xl cursor-pointer"
+                  >
+                    {misiForm.id ? 'Update' : 'Simpan'}
+                  </button>
+                </form>
+
+                <div className="space-y-2.5">
+                  {data.missions?.map((m) => (
+                    <div
+                      key={m.id}
+                      className="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-[#0f3456]">
+                          {m.sortOrder}. {m.title}
+                        </p>
+                        <p className="text-xs text-slate-500 truncate">
+                          {m.description}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          title="Edit Misi"
+                          onClick={() =>
+                            setMisiForm({
+                              id: m.id,
+                              sortOrder: m.sortOrder,
+                              title: m.title,
+                              description: m.description,
+                            })
+                          }
+                          className="p-2 rounded-lg bg-sky-50 text-[#0f3456] hover:bg-sky-100 cursor-pointer"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          title="Hapus Misi"
+                          onClick={async () => {
+                            if (!confirm('Hapus misi ini?')) return
+                            await deleteVillageMission({ data: m.id })
+                            notify('Misi dihapus')
+                            await router.invalidate()
+                          }}
+                          className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

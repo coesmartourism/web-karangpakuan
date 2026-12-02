@@ -66,6 +66,7 @@ export const getHomePageData = createServerFn({ method: 'GET' }).handler(
           db
             .select({
               id: newsArticle.id,
+              slug: newsArticle.slug,
               title: newsArticle.title,
               category: newsArticle.category,
               displayDate: newsArticle.displayDate,

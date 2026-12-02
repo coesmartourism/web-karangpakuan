@@ -9,7 +9,6 @@ import {
   X,
 } from 'lucide-react'
 import { PageHero } from '@/components/PageHero'
-import { RencanakanKunjunganSection } from '@/components/RencanakanKunjunganSection'
 import { getGaleriPageData, type GaleriMediaItem } from '@/queries/galeri'
 
 export const Route = createFileRoute('/galeri')({
@@ -189,9 +188,6 @@ function GaleriPage() {
           </div>
         </div>
       </section>
-
-      {/* 3. RENCANAKAN KUNJUNGAN ANDA */}
-      <RencanakanKunjunganSection waNumber={whatsappNumber} />
 
       {/* MODAL LIGHTBOX PRATINJAU FOTO / PEMUTAR VIDEO */}
       {selectedMedia && (

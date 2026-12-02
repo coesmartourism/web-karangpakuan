@@ -21,7 +21,6 @@ import {
   X,
 } from 'lucide-react'
 import { PageHero } from '@/components/PageHero'
-import { RencanakanKunjunganSection } from '@/components/RencanakanKunjunganSection'
 import {
   getDestinasiPageData,
   type AktivitasDetailItem,
@@ -445,9 +444,6 @@ function DestinasiPage() {
           </div>
         </div>
       </section>
-
-      {/* 4. RENCANAKAN KUNJUNGAN ANDA */}
-      <RencanakanKunjunganSection waNumber={whatsappNumber} />
 
       {/* MODAL LIGHTBOX UNTUK FOTO / VIDEO YANG DIKLIK */}
       {selectedMedia && (

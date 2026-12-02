@@ -45,6 +45,24 @@ function WhatsAppIcon({ className = 'w-4 h-4' }: { className?: string }) {
   )
 }
 
+function MapPinIcon({ className = 'w-3.5 h-3.5' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+      <circle cx="12" cy="10" r="3" />
+    </svg>
+  )
+}
+
 export function Footer() {
   return (
     <footer
@@ -56,8 +74,12 @@ export function Footer() {
           {/* KOLOM 1: IDENTITAS & SOSIAL MEDIA (4 kolom) */}
           <div className="lg:col-span-4 space-y-5">
             <Link to="/" className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center shrink-0 shadow-md">
-                {/* <img src="/images/logo.png" alt="Logo Karangpakuan" className="w-9 h-9 object-contain" /> */}
+              <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center shrink-0 overflow-hidden shadow-md">
+                <img
+                  src="/images/logo.png"
+                  alt="Logo Desa Wisata Karangpakuan"
+                  className="w-full h-full object-contain p-1"
+                />
               </div>
               <div className="flex flex-col">
                 <span className="font-serif font-bold text-lg sm:text-xl text-white tracking-wide leading-tight">
@@ -121,33 +143,36 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link to="/profil" className="hover:text-amber-400 transition-colors">
-                    Profil
+                <Link
+                  to="/profil"
+                  className="hover:text-amber-400 transition-colors"
+                >
+                  Profil
                 </Link>
               </li>
               <li>
-                <a
-                  href="#paket-wisata"
+                <Link
+                  to="/destinasi"
                   className="hover:text-amber-400 transition-colors"
                 >
                   Destinasi
-                </a>
+                </Link>
               </li>
               <li>
-                <a
-                  href="#produk-lokal"
+                <Link
+                  to="/produk-lokal"
                   className="hover:text-amber-400 transition-colors"
                 >
                   Produk Lokal
-                </a>
+                </Link>
               </li>
               <li>
-                <a
-                  href="#informasi-kontak"
+                <Link
+                  to="/informasi-kontak"
                   className="hover:text-amber-400 transition-colors"
                 >
-                  Informasi & Kontak
-                </a>
+                  Informasi &amp; Kontak
+                </Link>
               </li>
             </ul>
           </div>
@@ -231,29 +256,60 @@ export function Footer() {
               LOKASI
             </h3>
 
-            <p className="text-sm text-slate-300 leading-relaxed">
+            <a
+              href="https://maps.app.goo.gl/zGtBMvXuDc8q9TH58"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block text-sm text-slate-300 hover:text-amber-400 leading-relaxed transition-colors"
+            >
               Karangpakuan, Kec. Darmaraja, Kabupaten Sumedang, Jawa Barat 45372
-            </p>
+            </a>
 
             <div className="rounded-xl overflow-hidden border border-slate-800 shadow-lg bg-slate-900">
               <iframe
                 title="Lokasi Desa Wisata Karangpakuan"
                 src="https://maps.google.com/maps?q=Wisata%20Karang%20Pakuan%20Darmaraja%20Sumedang&t=&z=15&ie=UTF8&iwloc=&output=embed"
-                className="w-full h-36 border-0"
+                className="w-full h-32 border-0"
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
               />
+              <a
+                href="https://maps.app.goo.gl/zGtBMvXuDc8q9TH58"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-1.5 py-2 px-3 bg-slate-900/95 hover:bg-slate-800 border-t border-slate-800 text-xs font-semibold text-amber-400 hover:text-amber-300 transition-colors"
+              >
+                <MapPinIcon className="w-3.5 h-3.5 shrink-0" />
+                <span>Buka di Google Maps</span>
+              </a>
             </div>
           </div>
         </div>
 
-        {/* GARIS BAWAH HAK CIPTA */}
-        <div className="mt-12 pt-8 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <p>
-            © {new Date().getFullYear()} Desa Wisata Karangpakuan, Sumedang. Hak
-            Cipta Dilindungi.
-          </p>
-          <p>Dikelola oleh Pokdarwis & Pemerintah Desa Karangpakuan</p>
+        {/* GARIS BAWAH HAK CIPTA & KREDIT KOLABORASI */}
+        <div className="mt-12 pt-8 border-t border-slate-800/80 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+          <div className="text-center md:text-left space-y-1">
+            <p className="text-slate-500">
+              © {new Date().getFullYear()} Desa Wisata Karangpakuan, Sumedang.
+              Hak Cipta Dilindungi.
+            </p>
+            <p>Dikelola oleh Pokdarwis &amp; Pemerintah Desa Karangpakuan</p>
+          </div>
+
+          <div className="text-center md:text-right">
+            <p className="text-slate-400">
+              Dikembangkan melalui kolaborasi bersama{' '}
+              <a
+                href="https://smartourism.center.telkomuniversity.ac.id/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-amber-400 hover:text-amber-300 underline decoration-amber-400/40 underline-offset-4 transition-colors"
+              >
+                Center of Excellence Smart Tourism &amp; Hospitality (CoE STH)
+                Telkom University
+              </a>
+            </p>
+          </div>
         </div>
       </div>
     </footer>

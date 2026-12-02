@@ -15,7 +15,23 @@ export function Navbar() {
     pathname,
   )
 
-  // Deteksi scroll untuk mengubah background transparan -> putih
+  // Sinkronkan tema dari localStorage saat komponen dimuat
+  useEffect(() => {
+    const savedTheme = localStorage.getItem('kp-theme')
+    const prefersDark =
+      savedTheme === 'dark' ||
+      (!savedTheme &&
+        window.matchMedia('(prefers-color-scheme: dark)').matches)
+
+    setIsDark(prefersDark)
+    if (prefersDark) {
+      document.documentElement.classList.add('dark')
+    } else {
+      document.documentElement.classList.remove('dark')
+    }
+  }, [])
+
+  // Deteksi scroll untuk mengubah background transparan -> solid
   useEffect(() => {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 20)
@@ -44,8 +60,10 @@ export function Navbar() {
       const next = !prev
       if (next) {
         document.documentElement.classList.add('dark')
+        localStorage.setItem('kp-theme', 'dark')
       } else {
         document.documentElement.classList.remove('dark')
+        localStorage.setItem('kp-theme', 'light')
       }
       return next
     })
@@ -55,7 +73,7 @@ export function Navbar() {
     <header
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
         isScrolled
-          ? 'bg-white/95 backdrop-blur-md shadow-sm border-b border-slate-200/80 py-3'
+          ? 'bg-white/95 dark:bg-[#081324]/95 backdrop-blur-md shadow-sm border-b border-slate-200/80 dark:border-slate-800 py-3'
           : 'bg-transparent py-5'
       }`}
     >
@@ -63,24 +81,32 @@ export function Navbar() {
         {/* KIRI: LOGO & IDENTITAS DESA */}
         <Link to="/" className="flex items-center gap-3.5 group">
           <div
-            className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 transition-all ${
+            className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 overflow-hidden transition-all ${
               isScrolled
-                ? 'bg-sky-900 text-white shadow-sm'
-                : 'bg-white text-sky-950 shadow-md'
+                ? 'bg-white dark:bg-slate-800 shadow-sm border border-slate-200 dark:border-slate-700'
+                : 'bg-white shadow-md'
             }`}
-          />
+          >
+            <img
+              src="/images/logo.png"
+              alt="Logo Desa Wisata Karangpakuan"
+              className="w-full h-full object-contain p-1"
+            />
+          </div>
 
           <div className="flex flex-col">
             <span
               className={`font-serif font-bold text-lg sm:text-xl tracking-wide leading-tight transition-colors ${
-                isScrolled ? 'text-slate-900' : 'text-white'
+                isScrolled ? 'text-slate-900 dark:text-white' : 'text-white'
               }`}
             >
               DESA WISATA
             </span>
             <span
               className={`text-[10px] sm:text-[11px] font-medium tracking-[0.2em] uppercase mt-0.5 transition-colors ${
-                isScrolled ? 'text-slate-500' : 'text-slate-200'
+                isScrolled
+                  ? 'text-slate-500 dark:text-slate-300'
+                  : 'text-slate-200'
               }`}
             >
               KARANG PAKUAN • SUMEDANG
@@ -102,10 +128,10 @@ export function Navbar() {
                   className={
                     isActive
                       ? isScrolled
-                        ? 'text-slate-900 font-semibold'
+                        ? 'text-slate-900 dark:text-white font-semibold'
                         : 'text-white font-semibold'
                       : isScrolled
-                        ? 'text-slate-600 hover:text-slate-900'
+                        ? 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                         : 'text-slate-200 hover:text-white'
                   }
                 >
@@ -126,10 +152,10 @@ export function Navbar() {
                   className={
                     isActive
                       ? isScrolled
-                        ? 'text-slate-900 font-semibold'
+                        ? 'text-slate-900 dark:text-white font-semibold'
                         : 'text-white font-semibold'
                       : isScrolled
-                        ? 'text-slate-600 hover:text-slate-900'
+                        ? 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                         : 'text-slate-200 hover:text-white'
                   }
                 >
@@ -158,10 +184,10 @@ export function Navbar() {
                 className={
                   isDestinasiActive
                     ? isScrolled
-                      ? 'text-slate-900 font-semibold'
+                      ? 'text-slate-900 dark:text-white font-semibold'
                       : 'text-white font-semibold'
                     : isScrolled
-                      ? 'text-slate-600 hover:text-slate-900'
+                      ? 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                       : 'text-slate-200 hover:text-white'
                 }
               >
@@ -173,10 +199,10 @@ export function Navbar() {
                 } ${
                   isDestinasiActive
                     ? isScrolled
-                      ? 'text-slate-900'
+                      ? 'text-slate-900 dark:text-white'
                       : 'text-white'
                     : isScrolled
-                      ? 'text-slate-600'
+                      ? 'text-slate-600 dark:text-slate-300'
                       : 'text-slate-200'
                 }`}
               />
@@ -190,7 +216,7 @@ export function Navbar() {
                 <div
                   className={`rounded-2xl backdrop-blur-md border shadow-xl py-2 overflow-hidden ${
                     isScrolled
-                      ? 'bg-white/95 border-slate-200/80'
+                      ? 'bg-white/95 dark:bg-[#0d1b2e]/95 border-slate-200/80 dark:border-slate-700'
                       : 'bg-[#0b192c]/95 border-white/15'
                   }`}
                 >
@@ -199,7 +225,7 @@ export function Navbar() {
                     onClick={() => setIsDropdownOpen(false)}
                     className={`block px-4 py-2.5 text-sm transition-colors ${
                       isScrolled
-                        ? 'text-slate-700 hover:text-slate-900 hover:bg-slate-100'
+                        ? 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
                         : 'text-white/90 hover:text-white hover:bg-white/10'
                     }`}
                   >
@@ -210,7 +236,7 @@ export function Navbar() {
                     onClick={() => setIsDropdownOpen(false)}
                     className={`block px-4 py-2.5 text-sm transition-colors ${
                       isScrolled
-                        ? 'text-slate-700 hover:text-slate-900 hover:bg-slate-100'
+                        ? 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
                         : 'text-white/90 hover:text-white hover:bg-white/10'
                     }`}
                   >
@@ -222,39 +248,66 @@ export function Navbar() {
           </div>
 
           {/* Produk Lokal */}
-          <a
-            href="#produk-lokal"
-            className={`relative py-1.5 transition-colors ${
-              isScrolled
-                ? 'text-slate-600 hover:text-slate-900'
-                : 'text-slate-200 hover:text-white'
-            }`}
-          >
-            Produk Lokal
-          </a>
+          <Link to="/produk-lokal" className="relative py-1.5 transition-colors">
+            {({ isActive }) => (
+              <>
+                <span
+                  className={
+                    isActive
+                      ? isScrolled
+                        ? 'text-slate-900 dark:text-white font-semibold'
+                        : 'text-white font-semibold'
+                      : isScrolled
+                        ? 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                        : 'text-slate-200 hover:text-white'
+                  }
+                >
+                  Produk Lokal
+                </span>
+                {isActive && (
+                  <span className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-sky-400 rounded-full" />
+                )}
+              </>
+            )}
+          </Link>
 
           {/* Informasi & Kontak */}
-          <a
-            href="#informasi-kontak"
-            className={`relative py-1.5 transition-colors ${
-              isScrolled
-                ? 'text-slate-600 hover:text-slate-900'
-                : 'text-slate-200 hover:text-white'
-            }`}
+          <Link
+            to="/informasi-kontak"
+            className="relative py-1.5 transition-colors"
           >
-            Informasi & Kontak
-          </a>
+            {({ isActive }) => (
+              <>
+                <span
+                  className={
+                    isActive
+                      ? isScrolled
+                        ? 'text-slate-900 dark:text-white font-semibold'
+                        : 'text-white font-semibold'
+                      : isScrolled
+                        ? 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                        : 'text-slate-200 hover:text-white'
+                  }
+                >
+                  Informasi &amp; Kontak
+                </span>
+                {isActive && (
+                  <span className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-sky-400 rounded-full" />
+                )}
+              </>
+            )}
+          </Link>
         </nav>
 
-        {/* KANAN: TOMBOL DARK MODE SAJA */}
+        {/* KANAN: TOMBOL DARK MODE */}
         <div className="hidden md:flex items-center">
           <button
             type="button"
             onClick={toggleTheme}
-            title="Ganti Tema"
+            title={isDark ? 'Ganti ke Tema Terang' : 'Ganti ke Tema Gelap'}
             className={`w-10 h-10 rounded-full flex items-center justify-center border transition-all cursor-pointer ${
               isScrolled
-                ? 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-200'
+                ? 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-amber-300 border-slate-200 dark:border-slate-700'
                 : 'bg-white/10 hover:bg-white/20 text-white border-white/15 backdrop-blur-sm'
             }`}
           >
@@ -272,7 +325,7 @@ export function Navbar() {
           onClick={() => setIsMobileMenuOpen((prev) => !prev)}
           className={`md:hidden p-2 rounded-lg transition-colors ${
             isScrolled
-              ? 'text-slate-800 hover:bg-slate-100'
+              ? 'text-slate-800 dark:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
               : 'text-white hover:bg-white/10'
           }`}
           aria-label="Buka Menu"
@@ -287,18 +340,18 @@ export function Navbar() {
 
       {/* MENU DROPDOWN MOBILE */}
       {isMobileMenuOpen && (
-        <div className="md:hidden bg-white border-t border-slate-200 shadow-lg px-4 pt-3 pb-5 space-y-1">
+        <div className="md:hidden bg-white dark:bg-[#0d1b2e] border-t border-slate-200 dark:border-slate-800 shadow-lg px-4 pt-3 pb-5 space-y-1">
           <Link
             to="/"
             onClick={() => setIsMobileMenuOpen(false)}
-            className="block px-3 py-2.5 rounded-lg text-sm font-medium text-slate-800 hover:bg-slate-100"
+            className="block px-3 py-2.5 rounded-lg text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             Beranda
           </Link>
           <Link
             to="/profil"
             onClick={() => setIsMobileMenuOpen(false)}
-            className="block px-3 py-2.5 rounded-lg text-sm font-medium text-slate-800 hover:bg-slate-100"
+            className="block px-3 py-2.5 rounded-lg text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             Profil
           </Link>
@@ -306,52 +359,58 @@ export function Navbar() {
             <Link
               to="/destinasi"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="block text-sm font-semibold text-slate-800 hover:text-sky-700 mb-1.5"
+              className="block text-sm font-semibold text-slate-800 dark:text-slate-100 hover:text-sky-700 mb-1.5"
             >
               Destinasi
             </Link>
-            <div className="pl-3 space-y-1 border-l-2 border-slate-200">
+            <div className="pl-3 space-y-1 border-l-2 border-slate-200 dark:border-slate-700">
               <Link
                 to="/paket-wisata"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="block py-1.5 text-sm font-medium text-slate-700 hover:text-sky-700"
+                className="block py-1.5 text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-sky-700"
               >
                 Paket Wisata
               </Link>
               <Link
                 to="/galeri"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="block py-1.5 text-sm font-medium text-slate-700 hover:text-sky-700"
+                className="block py-1.5 text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-sky-700"
               >
                 Galeri
               </Link>
             </div>
           </div>
-          <a
-            href="#produk-lokal"
+          <Link
+            to="/produk-lokal"
             onClick={() => setIsMobileMenuOpen(false)}
-            className="block px-3 py-2.5 rounded-lg text-sm font-medium text-slate-800 hover:bg-slate-100"
+            className="block px-3 py-2.5 rounded-lg text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             Produk Lokal
-          </a>
-          <a
-            href="#informasi-kontak"
+          </Link>
+          <Link
+            to="/informasi-kontak"
             onClick={() => setIsMobileMenuOpen(false)}
-            className="block px-3 py-2.5 rounded-lg text-sm font-medium text-slate-800 hover:bg-slate-100"
+            className="block px-3 py-2.5 rounded-lg text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
-            Informasi & Kontak
-          </a>
+            Informasi &amp; Kontak
+          </Link>
 
-          <div className="pt-3 mt-2 border-t border-slate-100 flex items-center px-3">
+          <div className="pt-3 mt-2 border-t border-slate-100 dark:border-slate-800 flex items-center px-3">
             <button
               type="button"
               onClick={toggleTheme}
-              className="p-2 rounded-full bg-slate-100 text-slate-800 border border-slate-200"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-amber-300 border border-slate-200 dark:border-slate-700 text-xs font-semibold"
             >
               {isDark ? (
-                <Sun className="w-4 h-4" />
+                <>
+                  <Sun className="w-4 h-4" />
+                  <span>Mode Terang</span>
+                </>
               ) : (
-                <Moon className="w-4 h-4" />
+                <>
+                  <Moon className="w-4 h-4" />
+                  <span>Mode Gelap</span>
+                </>
               )}
             </button>
           </div>

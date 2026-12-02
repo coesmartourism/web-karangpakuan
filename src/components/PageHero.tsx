@@ -18,7 +18,7 @@ export function PageHero({
   subtitle,
   description,
   imageSrc = '/images/Heroimage.png',
-  bottomFadeColor = '#F8FAFC',
+  bottomFadeColor,
   children,
 }: PageHeroProps) {
   return (
@@ -30,12 +30,12 @@ export function PageHero({
         className="absolute inset-0 w-full h-full object-cover object-center"
       />
 
-      {/* Overlay Biru Gelap Khas Karang Pakuan */}
+      {/* Overlay Biru Gelap Khas Karang Pakuan (Otomatis menyesuaikan Dark Mode) */}
       <div
         className="absolute inset-0"
         style={{
           background:
-            'linear-gradient(180deg, rgba(6, 24, 44, 0.82) 0%, rgba(11, 38, 68, 0.62) 48%, rgba(16, 48, 82, 0.35) 76%, rgba(248, 250, 252, 0.92) 94%, #F8FAFC 100%)',
+            'linear-gradient(180deg, rgba(6, 24, 44, 0.82) 0%, rgba(11, 38, 68, 0.62) 48%, rgba(16, 48, 82, 0.35) 76%, var(--hero-fade-mid, rgba(248, 250, 252, 0.92)) 94%, var(--hero-fade-end, #F8FAFC) 100%)',
         }}
       />
 
@@ -83,7 +83,11 @@ export function PageHero({
       <div
         className="pointer-events-none absolute inset-x-0 bottom-0 h-24"
         style={{
-          background: `linear-gradient(to bottom, transparent, ${bottomFadeColor})`,
+          background: `linear-gradient(to bottom, transparent, ${
+            bottomFadeColor && bottomFadeColor !== '#F8FAFC'
+              ? bottomFadeColor
+              : 'var(--hero-fade-end, #F8FAFC)'
+          })`,
         }}
       />
     </section>

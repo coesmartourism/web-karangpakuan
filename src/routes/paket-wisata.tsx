@@ -17,7 +17,6 @@ import {
   Flag,
 } from 'lucide-react'
 import { PageHero } from '@/components/PageHero'
-import { RencanakanKunjunganSection } from '@/components/RencanakanKunjunganSection'
 import {
   getPaketWisataPageData,
   type PaketWisataItem,
@@ -615,9 +614,6 @@ function PaketWisataPage() {
           </div>
         </div>
       </section>
-
-      {/* 5. RENCANAKAN KUNJUNGAN ANDA */}
-      <RencanakanKunjunganSection waNumber={whatsappNumber} />
     </div>
   )
 }

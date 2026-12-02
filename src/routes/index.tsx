@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import {
   ArrowRight,
   ChevronDown,
@@ -7,6 +7,7 @@ import {
   FileText,
   Users,
   Award,
+  Newspaper,
 } from 'lucide-react'
 import { PageHero } from '@/components/PageHero'
 import {
@@ -97,43 +98,16 @@ function HomePage() {
           },
         ]
 
-  // 4. Berita & Agenda Terbaru
-  const beritaList =
-    data.beritaList.length > 0
-      ? data.beritaList.map((b) => ({
-          id: b.id,
-          date: b.displayDate,
-          category: b.category,
-          title: b.title,
-          excerpt: b.summary,
-          imageUrl: b.imageUrl,
-        }))
-      : [
-          {
-            id: 1,
-            date: '10 NOV 2026',
-            category: 'AGENDA DESA',
-            title: 'Kegiatan A',
-            excerpt: 'Rangkaian A',
-            imageUrl: null,
-          },
-          {
-            id: 2,
-            date: '11 NOV 2026',
-            category: 'FESTIVAL',
-            title: 'Agenda B',
-            excerpt: 'Rangkaian B',
-            imageUrl: null,
-          },
-          {
-            id: 3,
-            date: '12 NOV 2026',
-            category: 'EDUKASI',
-            title: 'Pelatihan C',
-            excerpt: 'Rangkaian C',
-            imageUrl: null,
-          },
-        ]
+  // 4. Berita & Agenda Terbaru (Kosong jika tabel berita D1 belum diisi)
+  const beritaList = data.beritaList.map((b) => ({
+    id: b.id,
+    slug: b.slug,
+    date: b.displayDate,
+    category: b.category,
+    title: b.title,
+    excerpt: b.summary,
+    imageUrl: b.imageUrl,
+  }))
 
   // 5. Sosial Media Feeds
   const igFromDb = data.socialFeeds
@@ -153,12 +127,48 @@ function HomePage() {
           isCarousel: item.isCarousel === 1,
         }))
       : [
-          { id: 1, imageUrl: null, postUrl: 'https://instagram.com/basisirmudademang', caption: 'IG 1', isCarousel: true },
-          { id: 2, imageUrl: null, postUrl: 'https://instagram.com/basisirmudademang', caption: 'IG 2', isCarousel: true },
-          { id: 3, imageUrl: null, postUrl: 'https://instagram.com/basisirmudademang', caption: 'IG 3', isCarousel: true },
-          { id: 4, imageUrl: null, postUrl: 'https://instagram.com/basisirmudademang', caption: 'IG 4', isCarousel: true },
-          { id: 5, imageUrl: null, postUrl: 'https://instagram.com/basisirmudademang', caption: 'IG 5', isCarousel: true },
-          { id: 6, imageUrl: null, postUrl: 'https://instagram.com/basisirmudademang', caption: 'IG 6', isCarousel: true },
+          {
+            id: 1,
+            imageUrl: null,
+            postUrl: 'https://instagram.com/basisirmudademang',
+            caption: 'IG 1',
+            isCarousel: true,
+          },
+          {
+            id: 2,
+            imageUrl: null,
+            postUrl: 'https://instagram.com/basisirmudademang',
+            caption: 'IG 2',
+            isCarousel: true,
+          },
+          {
+            id: 3,
+            imageUrl: null,
+            postUrl: 'https://instagram.com/basisirmudademang',
+            caption: 'IG 3',
+            isCarousel: true,
+          },
+          {
+            id: 4,
+            imageUrl: null,
+            postUrl: 'https://instagram.com/basisirmudademang',
+            caption: 'IG 4',
+            isCarousel: true,
+          },
+          {
+            id: 5,
+            imageUrl: null,
+            postUrl: 'https://instagram.com/basisirmudademang',
+            caption: 'IG 5',
+            isCarousel: true,
+          },
+          {
+            id: 6,
+            imageUrl: null,
+            postUrl: 'https://instagram.com/basisirmudademang',
+            caption: 'IG 6',
+            isCarousel: true,
+          },
         ]
 
   const tiktokPosts: TikTokPostItem[] =
@@ -171,14 +181,32 @@ function HomePage() {
           title: item.captionOrTitle || 'TikTok Desa Wisata Karang Pakuan',
         }))
       : [
-          { id: 1, thumbnailUrl: null, videoUrl: 'https://tiktok.com/@basisirmudademang', views: '12,4 rb', title: 'TikTok 1' },
-          { id: 2, thumbnailUrl: null, videoUrl: 'https://tiktok.com/@basisirmudademang', views: '8,7 rb', title: 'TikTok 2' },
-          { id: 3, thumbnailUrl: null, videoUrl: 'https://tiktok.com/@basisirmudademang', views: '15,1 rb', title: 'TikTok 3' },
+          {
+            id: 1,
+            thumbnailUrl: null,
+            videoUrl: 'https://tiktok.com/@basisirmudademang',
+            views: '12,4 rb',
+            title: 'TikTok 1',
+          },
+          {
+            id: 2,
+            thumbnailUrl: null,
+            videoUrl: 'https://tiktok.com/@basisirmudademang',
+            views: '8,7 rb',
+            title: 'TikTok 2',
+          },
+          {
+            id: 3,
+            thumbnailUrl: null,
+            videoUrl: 'https://tiktok.com/@basisirmudademang',
+            views: '15,1 rb',
+            title: 'TikTok 3',
+          },
         ]
 
   return (
     <div className="bg-[#F8FAFC] text-slate-900">
-      {/*{/* 1. HERO SECTION */}
+      {/* 1. HERO SECTION */}
       <PageHero
         badge="KARANG PAKUAN SUMEDANG"
         title="Selamat Datang Di"
@@ -267,13 +295,13 @@ function HomePage() {
               </p>
 
               <div className="pt-2">
-                <a
-                  href="#destinasi-unggulan"
+                <Link
+                  to="/profil"
                   className="inline-flex items-center gap-2 bg-[#0f3456] hover:bg-[#164775] text-white text-sm font-semibold px-6 py-3 rounded-full transition-colors shadow-sm"
                 >
                   <span>Lihat Profil</span>
                   <ArrowRight className="w-4 h-4" />
-                </a>
+                </Link>
               </div>
             </div>
           </div>
@@ -342,13 +370,13 @@ function HomePage() {
                   SPOT FAVORIT
                 </span>
 
-                <a
-                  href="#paket-wisata"
+                <Link
+                  to="/destinasi"
                   className="inline-flex items-center gap-2 bg-[#ea7c1d] hover:bg-[#d66d12] text-white text-sm font-semibold px-6 py-3 rounded-full transition-colors shadow-sm"
                 >
                   <span>Lihat Detail BMD</span>
                   <ArrowRight className="w-4 h-4" />
-                </a>
+                </Link>
               </div>
             </div>
           </div>
@@ -426,13 +454,13 @@ function HomePage() {
           </div>
 
           <div className="mt-10 text-center">
-            <a
-              href="#produk-lokal"
+            <Link
+              to="/paket-wisata"
               className="inline-flex items-center gap-2 bg-[#ea7c1d] hover:bg-[#d66d12] text-white text-sm font-semibold px-7 py-3.5 rounded-full shadow-sm transition-colors"
             >
               <span>Eksplorasi Semua Pengalaman</span>
               <ArrowRight className="w-4 h-4" />
-            </a>
+            </Link>
           </div>
         </div>
       </section>
@@ -455,13 +483,13 @@ function HomePage() {
               </p>
             </div>
 
-            <a
-              href="#produk-lokal"
+            <Link
+              to="/produk-lokal"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-semibold transition-colors self-start md:self-auto"
             >
               <span>Lihat Semua Produk</span>
               <ArrowRight className="w-4 h-4" />
-            </a>
+            </Link>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-7">
@@ -521,45 +549,64 @@ function HomePage() {
               </p>
             </div>
 
-            <a
-              href="#berita"
+            <Link
+              to="/informasi-kontak"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-semibold transition-colors self-start md:self-auto"
             >
               <span>Lihat Semua Berita</span>
               <ArrowRight className="w-4 h-4" />
-            </a>
+            </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-7">
-            {beritaList.map((news) => (
-              <article
-                key={news.id}
-                className="bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow flex flex-col"
-              >
-                <div className="relative h-52 w-full bg-neutral-950">
-                  {news.imageUrl && (
-                    <img
-                      src={news.imageUrl}
-                      alt={news.title}
-                      className="w-full h-full object-cover"
-                    />
-                  )}
-                </div>
-
-                <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
-                  <div className="space-y-2">
-                    <p className="text-[11px] font-bold tracking-wider text-amber-600 uppercase">
-                      {news.date} • {news.category}
-                    </p>
-                    <h3 className="text-lg font-bold text-[#0f3456]">
-                      {news.title}
-                    </h3>
+          {beritaList.length === 0 ? (
+            <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-10 sm:p-14 text-center max-w-2xl mx-auto space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-sky-50 text-[#0f3456] flex items-center justify-center mx-auto">
+                <Newspaper className="w-6 h-6" />
+              </div>
+              <h3 className="text-lg sm:text-xl font-bold text-[#0f3456]">
+                Belum Ada Berita Maupun Agenda Terbaru
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+                Saat ini pengelola Desa Wisata Karang Pakuan belum
+                mempublikasikan berita atau agenda kegiatan terbaru. Pantau
+                kembali halaman ini secara berkala untuk pembaruan informasi
+                kegiatan desa.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-7">
+              {beritaList.map((news) => (
+                <Link
+                  key={news.id}
+                  to="/berita/$slug"
+                  params={{ slug: news.slug }}
+                  className="bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow flex flex-col group"
+                >
+                  <div className="relative h-52 w-full bg-neutral-950 overflow-hidden">
+                    {news.imageUrl && (
+                      <img
+                        src={news.imageUrl}
+                        alt={news.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    )}
                   </div>
-                  <p className="text-sm text-slate-500">{news.excerpt}</p>
-                </div>
-              </article>
-            ))}
-          </div>
+
+                  <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
+                    <div className="space-y-2">
+                      <p className="text-[11px] font-bold tracking-wider text-amber-600 uppercase">
+                        {news.date} • {news.category}
+                      </p>
+                      <h3 className="text-lg font-bold text-[#0f3456] group-hover:text-[#ea7c1d] transition-colors">
+                        {news.title}
+                      </h3>
+                    </div>
+                    <p className="text-sm text-slate-500">{news.excerpt}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

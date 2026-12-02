@@ -10,14 +10,26 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as DestinasiRouteImport } from './routes/destinasi'
 import { Route as GaleriRouteImport } from './routes/galeri'
+import { Route as InformasiKontakRouteImport } from './routes/informasi-kontak'
 import { Route as PaketWisataRouteImport } from './routes/paket-wisata'
+import { Route as ProdukLokalRouteImport } from './routes/produk-lokal'
 import { Route as ProfilRouteImport } from './routes/profil'
+import { Route as AgendaSlugRouteImport } from './routes/agenda.$slug'
+import { Route as ApiUploadRouteImport } from './routes/api.upload'
+import { Route as BeritaSlugRouteImport } from './routes/berita.$slug'
+import { Route as ApiMediaSplatRouteImport } from './routes/api.media.$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DestinasiRoute = DestinasiRouteImport.update({
@@ -30,9 +42,19 @@ const GaleriRoute = GaleriRouteImport.update({
   path: '/galeri',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InformasiKontakRoute = InformasiKontakRouteImport.update({
+  id: '/informasi-kontak',
+  path: '/informasi-kontak',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PaketWisataRoute = PaketWisataRouteImport.update({
   id: '/paket-wisata',
   path: '/paket-wisata',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProdukLokalRoute = ProdukLokalRouteImport.update({
+  id: '/produk-lokal',
+  path: '/produk-lokal',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProfilRoute = ProfilRouteImport.update({
@@ -40,43 +62,128 @@ const ProfilRoute = ProfilRouteImport.update({
   path: '/profil',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AgendaSlugRoute = AgendaSlugRouteImport.update({
+  id: '/agenda/$slug',
+  path: '/agenda/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiUploadRoute = ApiUploadRouteImport.update({
+  id: '/api/upload',
+  path: '/api/upload',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BeritaSlugRoute = BeritaSlugRouteImport.update({
+  id: '/berita/$slug',
+  path: '/berita/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMediaSplatRoute = ApiMediaSplatRouteImport.update({
+  id: '/api/media/$',
+  path: '/api/media/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/destinasi': typeof DestinasiRoute
   '/galeri': typeof GaleriRoute
+  '/informasi-kontak': typeof InformasiKontakRoute
   '/paket-wisata': typeof PaketWisataRoute
+  '/produk-lokal': typeof ProdukLokalRoute
   '/profil': typeof ProfilRoute
+  '/agenda/$slug': typeof AgendaSlugRoute
+  '/api/upload': typeof ApiUploadRoute
+  '/berita/$slug': typeof BeritaSlugRoute
+  '/api/media/$': typeof ApiMediaSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/destinasi': typeof DestinasiRoute
   '/galeri': typeof GaleriRoute
+  '/informasi-kontak': typeof InformasiKontakRoute
   '/paket-wisata': typeof PaketWisataRoute
+  '/produk-lokal': typeof ProdukLokalRoute
   '/profil': typeof ProfilRoute
+  '/agenda/$slug': typeof AgendaSlugRoute
+  '/api/upload': typeof ApiUploadRoute
+  '/berita/$slug': typeof BeritaSlugRoute
+  '/api/media/$': typeof ApiMediaSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/destinasi': typeof DestinasiRoute
   '/galeri': typeof GaleriRoute
+  '/informasi-kontak': typeof InformasiKontakRoute
   '/paket-wisata': typeof PaketWisataRoute
+  '/produk-lokal': typeof ProdukLokalRoute
   '/profil': typeof ProfilRoute
+  '/agenda/$slug': typeof AgendaSlugRoute
+  '/api/upload': typeof ApiUploadRoute
+  '/berita/$slug': typeof BeritaSlugRoute
+  '/api/media/$': typeof ApiMediaSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/destinasi' | '/galeri' | '/paket-wisata' | '/profil'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/destinasi'
+    | '/galeri'
+    | '/informasi-kontak'
+    | '/paket-wisata'
+    | '/produk-lokal'
+    | '/profil'
+    | '/agenda/$slug'
+    | '/api/upload'
+    | '/berita/$slug'
+    | '/api/media/$'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/destinasi' | '/galeri' | '/paket-wisata' | '/profil'
-  id: '__root__' | '/' | '/destinasi' | '/galeri' | '/paket-wisata' | '/profil'
+  to:
+    | '/'
+    | '/admin'
+    | '/destinasi'
+    | '/galeri'
+    | '/informasi-kontak'
+    | '/paket-wisata'
+    | '/produk-lokal'
+    | '/profil'
+    | '/agenda/$slug'
+    | '/api/upload'
+    | '/berita/$slug'
+    | '/api/media/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/destinasi'
+    | '/galeri'
+    | '/informasi-kontak'
+    | '/paket-wisata'
+    | '/produk-lokal'
+    | '/profil'
+    | '/agenda/$slug'
+    | '/api/upload'
+    | '/berita/$slug'
+    | '/api/media/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRoute
   DestinasiRoute: typeof DestinasiRoute
   GaleriRoute: typeof GaleriRoute
+  InformasiKontakRoute: typeof InformasiKontakRoute
   PaketWisataRoute: typeof PaketWisataRoute
+  ProdukLokalRoute: typeof ProdukLokalRoute
   ProfilRoute: typeof ProfilRoute
+  AgendaSlugRoute: typeof AgendaSlugRoute
+  ApiUploadRoute: typeof ApiUploadRoute
+  BeritaSlugRoute: typeof BeritaSlugRoute
+  ApiMediaSplatRoute: typeof ApiMediaSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -86,6 +193,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/destinasi': {
@@ -102,11 +216,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GaleriRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/informasi-kontak': {
+      id: '/informasi-kontak'
+      path: '/informasi-kontak'
+      fullPath: '/informasi-kontak'
+      preLoaderRoute: typeof InformasiKontakRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/paket-wisata': {
       id: '/paket-wisata'
       path: '/paket-wisata'
       fullPath: '/paket-wisata'
       preLoaderRoute: typeof PaketWisataRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/produk-lokal': {
+      id: '/produk-lokal'
+      path: '/produk-lokal'
+      fullPath: '/produk-lokal'
+      preLoaderRoute: typeof ProdukLokalRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/profil': {
@@ -116,15 +244,50 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfilRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/agenda/$slug': {
+      id: '/agenda/$slug'
+      path: '/agenda/$slug'
+      fullPath: '/agenda/$slug'
+      preLoaderRoute: typeof AgendaSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/upload': {
+      id: '/api/upload'
+      path: '/api/upload'
+      fullPath: '/api/upload'
+      preLoaderRoute: typeof ApiUploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/berita/$slug': {
+      id: '/berita/$slug'
+      path: '/berita/$slug'
+      fullPath: '/berita/$slug'
+      preLoaderRoute: typeof BeritaSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/media/$': {
+      id: '/api/media/$'
+      path: '/api/media/$'
+      fullPath: '/api/media/$'
+      preLoaderRoute: typeof ApiMediaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRoute,
   DestinasiRoute: DestinasiRoute,
   GaleriRoute: GaleriRoute,
+  InformasiKontakRoute: InformasiKontakRoute,
   PaketWisataRoute: PaketWisataRoute,
+  ProdukLokalRoute: ProdukLokalRoute,
   ProfilRoute: ProfilRoute,
+  AgendaSlugRoute: AgendaSlugRoute,
+  ApiUploadRoute: ApiUploadRoute,
+  BeritaSlugRoute: BeritaSlugRoute,
+  ApiMediaSplatRoute: ApiMediaSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
