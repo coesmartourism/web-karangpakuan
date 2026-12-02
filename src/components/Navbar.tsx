@@ -18,13 +18,10 @@ export function Navbar() {
   // Sinkronkan tema dari localStorage saat komponen dimuat
   useEffect(() => {
     const savedTheme = localStorage.getItem('kp-theme')
-    const prefersDark =
-      savedTheme === 'dark' ||
-      (!savedTheme &&
-        window.matchMedia('(prefers-color-scheme: dark)').matches)
+    const isDarkTheme = savedTheme === 'dark'
 
-    setIsDark(prefersDark)
-    if (prefersDark) {
+    setIsDark(isDarkTheme)
+    if (isDarkTheme) {
       document.documentElement.classList.add('dark')
     } else {
       document.documentElement.classList.remove('dark')
