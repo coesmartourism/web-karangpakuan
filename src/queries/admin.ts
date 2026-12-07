@@ -14,6 +14,60 @@ import {
   villageMission,
 } from '@/db/schema'
 
+export interface ProfilPageTextContent {
+  shortProfileHeading: string
+  shortProfileP1: string
+  shortProfileP2: string
+  shortProfileP3: string
+  historyImageTitle: string
+  historyEstYear: string
+  historyP1: string
+  historyP2: string
+  historyQuote: string
+  pokdarwisTitle: string
+  pokdarwisBadge: string
+  pokdarwisDescription: string
+}
+
+export const defaultProfilPageText: ProfilPageTextContent = {
+  shortProfileHeading:
+    'Harmoni Alam Pegunungan, Waduk Jatigede, dan Kearifan Lokal Priangan',
+  shortProfileP1:
+    'Desa Karangpakuan terletak di Kecamatan Darmaraja, Kabupaten Sumedang, Jawa Barat, dengan karakteristik wilayah perbukitan, lahan pertanian, perkebunan, dan kawasan pesisir Waduk Jatigede. Memiliki luas wilayah sekitar 930 hektare dengan ketinggian 278 mdpl, desa ini terdiri dari dua dusun, yaitu Dusun Ancol dan Dusun Karanganyar, dengan 4 RW dan 25 RT, berpenduduk 4.431 jiwa (1.652 KK).',
+  shortProfileP2:
+    'Masyarakat Karangpakuan memiliki potensi ekonomi di bidang pertanian, perkebunan, peternakan, perikanan, perdagangan, dan UMKM. Didukung kelembagaan aktif seperti PKK, Karang Taruna, kelompok tani, LPMD, dan Pokdarwis, desa ini terus memajukan potensi lokal secara partisipatif.',
+  shortProfileP3:
+    'Keberadaan Waduk Jatigede menjadi daya tarik utama ekowisata, salah satunya melalui Basisir Muda Demang (BMD) dengan wisata pesisir, camping, kuliner, memancing, dan perahu wisata menuju desa wisata berkelanjutan.',
+  historyImageTitle: 'Pesisir Karang Pakuan',
+  historyEstYear: 'Est. 1929',
+  historyP1:
+    'Desa Karangpakuan merupakan salah satu desa di Kecamatan Darmaraja, Kabupaten Sumedang, Jawa Barat, yang awalnya merupakan bagian dari wilayah administratif Desa Cipaku. Seiring perkembangan penduduk dan kebutuhan pelayanan pemerintahan, muncul aspirasi pemekaran yang dibahas melalui rapat desa pada 26 September dan 7 November 1979. Hasilnya, wilayah Desa Cipaku dimekarkan menjadi tiga desa, yaitu Karangpakuan, Cipaku, dan Pakualam. Pemekaran tersebut kemudian disahkan melalui SK Bupati Sumedang Nomor 27/Op-440-Pem/Bup/Sk/81 tanggal 31 Januari 1981.',
+  historyP2:
+    'Selain sejarah pembentukannya, Karangpakuan juga memiliki catatan perjuangan kemerdekaan Indonesia. Pada tahun 1947–1949, masyarakat wilayah Cipaku turut berjuang melalui Laskar Rakyat di bawah pimpinan Mayor Ribut, Kapten Suparman, Mayor Darsono, dan Mayor Salitonga. Perjuangan tersebut meninggalkan kisah pengorbanan warga, di antaranya Salinga, Sarya, dan Mayor Suroyo. Hingga kini, sejarah tersebut menjadi bagian dari identitas Desa Karangpakuan yang menjunjung tinggi nilai keberanian, persatuan, gotong royong, dan semangat membangun desa.',
+  historyQuote:
+    'Desa Wisata Karangpakuan — Menikmati Alam, Mengenal Budaya, dan Merasakan Kehangatan Masyarakat Desa.',
+  pokdarwisTitle: 'Sinergi Bersama Pokdarwis Karang Pakuan',
+  pokdarwisBadge: 'Komunitas Mandiri',
+  pokdarwisDescription:
+    'Pokdarwis Tembong Agung merupakan organisasi masyarakat Desa Karangpakuan yang disahkan pada 5 April 2024 melalui SK Kepala DISPARBUDPORA Kabupaten Sumedang Nomor 06 Tahun 2024. Pokdarwis berperan sebagai penggerak pengembangan pariwisata, pemberdayaan masyarakat, penerapan Sapta Pesona, serta pelestarian lingkungan. Pengelolaan Desa Wisata Karangpakuan dilakukan melalui kolaborasi Pemerintah Daerah, DISPARBUDPORA, Pemerintah Desa, BUMDes Medal Pakuan, dan Pokdarwis Tembong Agung. Pengembangan wisata mencakup destinasi alam dan ziarah, pemberdayaan UMKM lokal, wisata edukasi, paket wisata Karangpakuan Bites dan Karangpakuan Budaya, serta event tahunan seperti Parade Perahu dan Munggahan. Melalui sinergi tersebut, Pokdarwis berperan dalam pengembangan potensi wisata, sedangkan pengelola BMD menjalankan operasional dan pelayanan wisata untuk mendukung pariwisata berkelanjutan serta perekonomian masyarakat desa.',
+}
+
+export function parseProfilExtraText(raw?: string | null): ProfilPageTextContent {
+  if (!raw) return defaultProfilPageText
+  try {
+    const parsed = JSON.parse(raw)
+    if (parsed && typeof parsed === 'object' && parsed.shortProfileP1) {
+      return {
+        ...defaultProfilPageText,
+        ...parsed,
+      }
+    }
+  } catch {
+    // Jika masih string handle biasa (mis. '@basisirmudademang'), pakai default
+  }
+  return defaultProfilPageText
+}
+
 function isAuthenticated(): boolean {
   try {
     const req = getRequest()
@@ -74,6 +128,7 @@ export const getAdminDashboardData = createServerFn({ method: 'GET' }).handler(
       return {
         authenticated: false,
         profil: null,
+        profilPageText: defaultProfilPageText,
         vision: null,
         missions: [],
         destinations: [],
@@ -111,9 +166,12 @@ export const getAdminDashboardData = createServerFn({ method: 'GET' }).handler(
       db.select().from(newsArticle).orderBy(desc(newsArticle.id)),
     ])
 
+    const profilRow = profilRows[0] ?? null
+
     return {
       authenticated: true,
-      profil: profilRows[0] ?? null,
+      profil: profilRow,
+      profilPageText: parseProfilExtraText(profilRow?.tiktokHandle),
       vision: visionRows[0] ?? null,
       missions,
       destinations,
@@ -139,7 +197,7 @@ export const saveVillageProfile = createServerFn({ method: 'POST' })
       whatsapp1?: string
       whatsapp2?: string
       instagramHandle?: string
-      tiktokHandle?: string
+      profilPageText?: ProfilPageTextContent
     }) => data,
   )
   .handler(async ({ data }) => {
@@ -155,7 +213,9 @@ export const saveVillageProfile = createServerFn({ method: 'POST' })
       whatsapp1: data.whatsapp1 || '6281318375641',
       whatsapp2: data.whatsapp2 || null,
       instagramHandle: data.instagramHandle || '@basisirmudademang',
-      tiktokHandle: data.tiktokHandle || '@basisirmudademang',
+      tiktokHandle: JSON.stringify(
+        data.profilPageText || defaultProfilPageText,
+      ),
     }
 
     if (data.id) {
@@ -197,7 +257,8 @@ export const saveVillageVision = createServerFn({ method: 'POST' })
           {
             huruf: 'E',
             judul: 'Edukatif',
-            deskripsi: 'Menghadirkan wisata berbasis pembelajaran budaya dan lingkungan.',
+            deskripsi:
+              'Menghadirkan wisata berbasis pembelajaran budaya dan lingkungan.',
           },
           {
             huruf: 'R',
@@ -263,7 +324,7 @@ export const saveDestination = createServerFn({ method: 'POST' })
       id?: number
       title: string
       slug?: string
-      category: string
+      category?: string
       badgeLocation?: string
       subLocation?: string
       isFeatured: number
@@ -274,6 +335,8 @@ export const saveDestination = createServerFn({ method: 'POST' })
       ticketPrice?: string
       ticketUnit?: string
       highlightsText?: string
+      activitiesJson?: string
+      facilitiesText?: string
     }) => data,
   )
   .handler(async ({ data }) => {
@@ -284,12 +347,40 @@ export const saveDestination = createServerFn({ method: 'POST' })
       .map((s) => s.trim())
       .filter(Boolean)
 
+    const defaultIcons = [
+      'parkir',
+      'toilet',
+      'gazebo',
+      'kuliner',
+      'musholla',
+      'lainnya',
+    ] as const
+    const rawFacilities = (data.facilitiesText || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+
+    const facilitiesArray =
+      rawFacilities.length > 0
+        ? rawFacilities.map((nama, idx) => ({
+            icon: defaultIcons[idx % defaultIcons.length],
+            nama,
+            isMore: nama.toLowerCase().includes('lainnya'),
+          }))
+        : [
+            { icon: 'parkir', nama: 'Area Parkir' },
+            { icon: 'toilet', nama: 'Toilet Bersih' },
+            { icon: 'gazebo', nama: 'Gazebo Santai' },
+            { icon: 'kuliner', nama: 'Warung Kuliner' },
+            { icon: 'musholla', nama: 'Musholla' },
+            { icon: 'lainnya', nama: 'Fasilitas Lainnya', isMore: true },
+          ]
+
     const payload = {
       slug:
         data.slug?.trim() ||
         `${toSlug(data.title)}-${Date.now().toString().slice(-4)}`,
       title: data.title,
-      category: data.category || 'Wisata Alam',
       badgeLocation: data.badgeLocation || data.title,
       subLocation: data.subLocation || 'Waduk Jatigede, Sumedang',
       isFeatured: data.isFeatured ? 1 : 0,
@@ -302,6 +393,35 @@ export const saveDestination = createServerFn({ method: 'POST' })
       highlightsJson: JSON.stringify(
         highlights.length > 0 ? highlights : ['Wisata Alam', 'Spot Foto'],
       ),
+      activitiesJson:
+        data.activitiesJson ||
+        JSON.stringify([
+          {
+            icon: 'alam',
+            judul: 'Wisata Alam',
+            deskripsi:
+              'Menikmati panorama alam, pemandangan danau, dan suasana pedesaan yang asri.',
+          },
+          {
+            icon: 'outdoor',
+            judul: 'Aktivitas Outdoor',
+            deskripsi:
+              'Trekking, jelajah area perbukitan terbuka, atau beragam aktivitas kelompok.',
+          },
+          {
+            icon: 'edukasi',
+            judul: 'Wisata Edukasi',
+            deskripsi:
+              'Belajar konservasi alam, lingkungan ekowisata, dan kekayaan kearifan lokal.',
+          },
+          {
+            icon: 'komunitas',
+            judul: 'Kegiatan Komunitas',
+            deskripsi:
+              'Ruang berkumpul masyarakat, pentas budaya, dan perhelatan event desa.',
+          },
+        ]),
+      facilitiesJson: JSON.stringify(facilitiesArray),
     }
 
     if (data.id) {
@@ -531,5 +651,36 @@ export const deleteNewsArticle = createServerFn({ method: 'POST' })
     assertAdmin()
     const db = getDrizzle()
     await db.delete(newsArticle).where(eq(newsArticle.id, id))
+    return { success: true }
+  })
+
+// ==================== 7. HAPUS FILE DARI CLOUDFLARE R2 ====================
+export const deleteUploadedMedia = createServerFn({ method: 'POST' })
+  .validator((url: string) => url)
+  .handler(async ({ data: url }) => {
+    assertAdmin()
+    if (!url) return { success: true }
+
+    try {
+      const workerEnv = env as unknown as {
+        R2_BUCKET?: R2Bucket
+        BUCKET?: R2Bucket
+      }
+      const bucket = workerEnv.R2_BUCKET || workerEnv.BUCKET
+
+      if (bucket) {
+        const cleanPath = url.split('?')[0]
+        const key = cleanPath.includes('/api/media/')
+          ? cleanPath.split('/api/media/')[1]
+          : cleanPath.split('/').pop()
+
+        if (key) {
+          await bucket.delete(decodeURIComponent(key))
+        }
+      }
+    } catch (err) {
+      console.error('Gagal menghapus file dari R2:', err)
+    }
+
     return { success: true }
   })

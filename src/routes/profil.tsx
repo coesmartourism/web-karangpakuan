@@ -20,13 +20,41 @@ export const Route = createFileRoute('/profil')({
 })
 
 const pilarStyles = [
-  { badgeBg: 'bg-sky-100 text-sky-700', pilarColor: 'text-sky-600', initialColor: 'text-sky-400' },
-  { badgeBg: 'bg-amber-100 text-amber-700', pilarColor: 'text-amber-600', initialColor: 'text-amber-400' },
-  { badgeBg: 'bg-emerald-100 text-emerald-700', pilarColor: 'text-emerald-600', initialColor: 'text-emerald-400' },
-  { badgeBg: 'bg-[#0f3456] text-white', pilarColor: 'text-sky-600', initialColor: 'text-sky-300' },
-  { badgeBg: 'bg-amber-100 text-amber-700', pilarColor: 'text-amber-600', initialColor: 'text-amber-300' },
-  { badgeBg: 'bg-emerald-100 text-emerald-700', pilarColor: 'text-emerald-600', initialColor: 'text-emerald-300' },
-  { badgeBg: 'bg-sky-100 text-sky-700', pilarColor: 'text-sky-600', initialColor: 'text-sky-400' },
+  {
+    badgeBg: 'bg-sky-100 text-sky-700',
+    pilarColor: 'text-sky-600',
+    initialColor: 'text-sky-400',
+  },
+  {
+    badgeBg: 'bg-amber-100 text-amber-700',
+    pilarColor: 'text-amber-600',
+    initialColor: 'text-amber-400',
+  },
+  {
+    badgeBg: 'bg-emerald-100 text-emerald-700',
+    pilarColor: 'text-emerald-600',
+    initialColor: 'text-emerald-400',
+  },
+  {
+    badgeBg: 'bg-[#0f3456] text-white',
+    pilarColor: 'text-sky-600',
+    initialColor: 'text-sky-300',
+  },
+  {
+    badgeBg: 'bg-amber-100 text-amber-700',
+    pilarColor: 'text-amber-600',
+    initialColor: 'text-amber-300',
+  },
+  {
+    badgeBg: 'bg-emerald-100 text-emerald-700',
+    pilarColor: 'text-emerald-600',
+    initialColor: 'text-emerald-300',
+  },
+  {
+    badgeBg: 'bg-sky-100 text-sky-700',
+    pilarColor: 'text-sky-600',
+    initialColor: 'text-sky-400',
+  },
 ]
 
 function ProfilPage() {
@@ -34,6 +62,7 @@ function ProfilPage() {
     imageProfilSingkat,
     imageSejarah,
     imagePokdarwis,
+    pageText,
     visi,
     misiList,
     whatsappNumber,
@@ -81,6 +110,7 @@ function ProfilPage() {
           <span>Hubungi Kami</span>
         </a>
       </PageHero>
+
       {/* 1. PROFIL SINGKAT KARANG PAKUAN */}
       <section className="py-16 bg-[#F8FAFC]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -104,7 +134,7 @@ function ProfilPage() {
                   {imageProfilSingkat && (
                     <img
                       src={imageProfilSingkat}
-                      alt="Harmoni Alam Pegunungan Karang Pakuan"
+                      alt={pageText.shortProfileHeading}
                       className="w-full h-full object-cover"
                     />
                   )}
@@ -117,33 +147,13 @@ function ProfilPage() {
 
               <div className="lg:col-span-7 space-y-4">
                 <h3 className="text-2xl sm:text-3xl font-bold text-[#0f3456] leading-snug">
-                  Harmoni Alam Pegunungan, Waduk Jatigede, dan Kearifan Lokal
-                  Priangan
+                  {pageText.shortProfileHeading}
                 </h3>
 
                 <div className="space-y-4 text-sm sm:text-base text-slate-600 leading-relaxed">
-                  <p>
-                    Desa Karangpakuan terletak di Kecamatan Darmaraja, Kabupaten
-                    Sumedang, Jawa Barat, dengan karakteristik wilayah
-                    perbukitan, lahan pertanian, perkebunan, dan kawasan pesisir
-                    Waduk Jatigede. Memiliki luas wilayah sekitar 930 hektare
-                    dengan ketinggian 278 mdpl, desa ini terdiri dari dua dusun,
-                    yaitu Dusun Ancol dan Dusun Karanganyar, dengan 4 RW dan 25
-                    RT, berpenduduk 4.431 jiwa (1.652 KK).
-                  </p>
-                  <p>
-                    Masyarakat Karangpakuan memiliki potensi ekonomi di bidang
-                    pertanian, perkebunan, peternakan, perikanan, perdagangan,
-                    dan UMKM. Didukung kelembagaan aktif seperti PKK, Karang
-                    Taruna, kelompok tani, LPMD, dan Pokdarwis, desa ini terus
-                    memajukan potensi lokal secara partisipatif.
-                  </p>
-                  <p>
-                    Keberadaan Waduk Jatigede menjadi daya tarik utama
-                    ekowisata, salah satunya melalui Basisir Muda Demang (BMD)
-                    dengan wisata pesisir, camping, kuliner, memancing, dan
-                    perahu wisata menuju desa wisata berkelanjutan.
-                  </p>
+                  {pageText.shortProfileP1 && <p>{pageText.shortProfileP1}</p>}
+                  {pageText.shortProfileP2 && <p>{pageText.shortProfileP2}</p>}
+                  {pageText.shortProfileP3 && <p>{pageText.shortProfileP3}</p>}
                 </div>
               </div>
             </div>
@@ -199,7 +209,7 @@ function ProfilPage() {
       </section>
 
       {/* 2. SEJARAH & IDENTITAS DESA */}
-      <section className="py-16 bg-[#F8FAFC]">
+      <section id="sejarah-desa" className="py-16 bg-[#F8FAFC] scroll-mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-10 space-y-2.5">
             <span className="inline-block px-3.5 py-1 rounded-full text-[11px] font-bold tracking-[0.18em] uppercase bg-sky-100 text-[#0f3456]">
@@ -220,7 +230,7 @@ function ProfilPage() {
               {imageSejarah && (
                 <img
                   src={imageSejarah}
-                  alt="Pesisir Karang Pakuan"
+                  alt={pageText.historyImageTitle}
                   className="w-full h-full object-cover"
                 />
               )}
@@ -231,53 +241,33 @@ function ProfilPage() {
                     LANSKAP &amp; KEARIFAN LOKAL
                   </p>
                   <h3 className="text-xl sm:text-2xl font-bold text-white mt-0.5">
-                    Pesisir Karang Pakuan
+                    {pageText.historyImageTitle}
                   </h3>
                 </div>
                 <span className="px-3.5 py-1 rounded-full border border-white/20 bg-white/10 backdrop-blur-xs text-xs text-slate-200">
-                  Est. 1929
+                  {pageText.historyEstYear}
                 </span>
               </div>
             </div>
 
             <div className="space-y-4 text-sm sm:text-base text-slate-600 leading-relaxed">
-              <p>
-                Desa Karangpakuan merupakan salah satu desa di Kecamatan
-                Darmaraja, Kabupaten Sumedang, Jawa Barat, yang awalnya
-                merupakan bagian dari wilayah administratif Desa Cipaku. Seiring
-                perkembangan penduduk dan kebutuhan pelayanan pemerintahan,
-                muncul aspirasi pemekaran yang dibahas melalui rapat desa pada
-                26 September dan 7 November 1979. Hasilnya, wilayah Desa Cipaku
-                dimekarkan menjadi tiga desa, yaitu Karangpakuan, Cipaku, dan
-                Pakualam. Pemekaran tersebut kemudian disahkan melalui SK Bupati
-                Sumedang Nomor 27/Op-440-Pem/Bup/Sk/81 tanggal 31 Januari 1981.
-              </p>
-              <p>
-                Selain sejarah pembentukannya, Karangpakuan juga memiliki
-                catatan perjuangan kemerdekaan Indonesia. Pada tahun 1947–1949,
-                masyarakat wilayah Cipaku turut berjuang melalui Laskar Rakyat
-                di bawah pimpinan Mayor Ribut, Kapten Suparman, Mayor Darsono,
-                dan Mayor Salitonga. Perjuangan tersebut meninggalkan kisah
-                pengorbanan warga, di antaranya Salinga, Sarya, dan Mayor
-                Suroyo. Hingga kini, sejarah tersebut menjadi bagian dari
-                identitas Desa Karangpakuan yang menjunjung tinggi nilai
-                keberanian, persatuan, gotong royong, dan semangat membangun
-                desa.
-              </p>
+              {pageText.historyP1 && <p>{pageText.historyP1}</p>}
+              {pageText.historyP2 && <p>{pageText.historyP2}</p>}
             </div>
 
-            <div className="rounded-2xl bg-amber-50/80 border-l-4 border-amber-500 p-5 flex items-center gap-3.5">
-              <Quote className="w-5 h-5 text-amber-600 shrink-0" />
-              <p className="text-sm font-semibold italic text-amber-900">
-                Desa Wisata Karangpakuan — Menikmati Alam, Mengenal Budaya, dan
-                Merasakan Kehangatan Masyarakat Desa.
-              </p>
-            </div>
+            {pageText.historyQuote && (
+              <div className="rounded-2xl bg-amber-50/80 border-l-4 border-amber-500 p-5 flex items-center gap-3.5">
+                <Quote className="w-5 h-5 text-amber-600 shrink-0" />
+                <p className="text-sm font-semibold italic text-amber-900">
+                  {pageText.historyQuote}
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </section>
 
-      {/* 3. VISI & PILAR MAKNA (TERHUBUNG DATABASE D1 UNTUK ADMIN CRUD) */}
+      {/* 3. VISI & PILAR MAKNA */}
       <section className="py-16 bg-[#F8FAFC]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="text-center max-w-2xl mx-auto space-y-2.5">
@@ -293,7 +283,6 @@ function ProfilPage() {
             </p>
           </div>
 
-          {/* Kartu Gelap Visi */}
           <div className="relative rounded-3xl bg-gradient-to-br from-[#071f36] via-[#0d3559] to-[#08243f] p-7 sm:p-10 text-white overflow-hidden shadow-lg">
             <div className="pointer-events-none absolute -right-16 -top-16 w-72 h-72 rounded-full border border-dashed border-white/15" />
             <div className="pointer-events-none absolute right-6 top-6 w-44 h-44 rounded-full border border-amber-400/20" />
@@ -324,7 +313,9 @@ function ProfilPage() {
               <div className="flex flex-wrap gap-2">
                 {visi.pilarList.map((item, i) => {
                   const style = pilarStyles[i % pilarStyles.length]
-                  const rest = item.judul.toLowerCase().startsWith(item.huruf.toLowerCase())
+                  const rest = item.judul
+                    .toLowerCase()
+                    .startsWith(item.huruf.toLowerCase())
                     ? item.judul.slice(item.huruf.length)
                     : ` ${item.judul}`
                   return (
@@ -349,7 +340,6 @@ function ProfilPage() {
             </div>
           </div>
 
-          {/* Daftar Pilar Makna Visi */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-xl sm:text-2xl font-bold text-[#0f3456]">
@@ -397,7 +387,7 @@ function ProfilPage() {
         </div>
       </section>
 
-      {/* 4. MISI DESA KARANGPAKUAN (TERHUBUNG DATABASE D1 UNTUK ADMIN CRUD) */}
+      {/* 4. MISI DESA KARANGPAKUAN */}
       <section className="py-16 bg-[#F8FAFC]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -595,7 +585,7 @@ function ProfilPage() {
             </div>
 
             <a
-              href="#informasi-kontak"
+              href="/informasi-kontak"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-semibold transition-colors self-start md:self-auto"
             >
               <span>Informasi Lokasi &amp; Kontak</span>
@@ -608,7 +598,7 @@ function ProfilPage() {
               {imagePokdarwis && (
                 <img
                   src={imagePokdarwis}
-                  alt="Sinergi Bersama Pokdarwis Karang Pakuan"
+                  alt={pageText.pokdarwisTitle}
                   className="w-full h-full object-cover"
                 />
               )}
@@ -619,31 +609,17 @@ function ProfilPage() {
                     KOLABORASI KOMUNITAS &amp; DESA
                   </p>
                   <h3 className="text-xl sm:text-2xl font-bold text-white mt-0.5">
-                    Sinergi Bersama Pokdarwis Karang Pakuan
+                    {pageText.pokdarwisTitle}
                   </h3>
                 </div>
                 <span className="px-3.5 py-1 rounded-full border border-white/20 bg-white/10 backdrop-blur-xs text-xs text-slate-200">
-                  Komunitas Mandiri
+                  {pageText.pokdarwisBadge}
                 </span>
               </div>
             </div>
 
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-              Pokdarwis Tembong Agung merupakan organisasi masyarakat Desa
-              Karangpakuan yang disahkan pada 5 April 2024 melalui SK Kepala
-              DISPARBUDPORA Kabupaten Sumedang Nomor 06 Tahun 2024. Pokdarwis
-              berperan sebagai penggerak pengembangan pariwisata, pemberdayaan
-              masyarakat, penerapan Sapta Pesona, serta pelestarian lingkungan.
-              Pengelolaan Desa Wisata Karangpakuan dilakukan melalui kolaborasi
-              Pemerintah Daerah, DISPARBUDPORA, Pemerintah Desa, BUMDes Medal
-              Pakuan, dan Pokdarwis Tembong Agung. Pengembangan wisata mencakup
-              destinasi alam dan ziarah, pemberdayaan UMKM lokal, wisata
-              edukasi, paket wisata Karangpakuan Bites dan Karangpakuan Budaya,
-              serta event tahunan seperti Parade Perahu dan Munggahan. Melalui
-              sinergi tersebut, Pokdarwis berperan dalam pengembangan potensi
-              wisata, sedangkan pengelola BMD menjalankan operasional dan
-              pelayanan wisata untuk mendukung pariwisata berkelanjutan serta
-              perekonomian masyarakat desa.
+              {pageText.pokdarwisDescription}
             </p>
           </div>
         </div>

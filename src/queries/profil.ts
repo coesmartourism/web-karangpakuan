@@ -3,6 +3,7 @@ import { asc, desc } from 'drizzle-orm'
 import { getDrizzle } from '@/lib/bindings'
 import { villageMission, villageProfile, villageVision } from '@/db/schema'
 import { DEFAULT_WHATSAPP } from '@/queries/shared'
+import { defaultProfilPageText, parseProfilExtraText } from '@/queries/admin'
 
 interface MisiItem {
   id: number
@@ -132,6 +133,7 @@ export const getProfilPageData = createServerFn({ method: 'GET' }).handler(
             historyImage: villageProfile.historyImage,
             pokdarwisImage: villageProfile.pokdarwisImage,
             whatsappNumber: villageProfile.whatsapp1,
+            extraTextJson: villageProfile.tiktokHandle,
           })
           .from(villageProfile)
           .limit(1),
@@ -176,6 +178,7 @@ export const getProfilPageData = createServerFn({ method: 'GET' }).handler(
         imageProfilSingkat: imagesRow?.shortProfileImage ?? null,
         imageSejarah: imagesRow?.historyImage ?? null,
         imagePokdarwis: imagesRow?.pokdarwisImage ?? null,
+        pageText: parseProfilExtraText(imagesRow?.extraTextJson),
         visi: {
           periode: visiRow?.period || 'Periode 2019–2024',
           judulVisi: visiRow?.visionTitle || 'BERKAH',
@@ -192,6 +195,7 @@ export const getProfilPageData = createServerFn({ method: 'GET' }).handler(
         imageProfilSingkat: null,
         imageSejarah: null,
         imagePokdarwis: null,
+        pageText: defaultProfilPageText,
         visi: {
           periode: 'Periode 2019–2024',
           judulVisi: 'BERKAH',

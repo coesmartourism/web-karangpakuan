@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 import {
   Lock,
@@ -17,7 +17,6 @@ import {
   ExternalLink,
   Star,
   Calendar,
-  X,
 } from 'lucide-react'
 import {
   getAdminDashboardData,
@@ -37,6 +36,7 @@ import {
   deleteLocalProduct,
   saveNewsArticle,
   deleteNewsArticle,
+  deleteUploadedMedia,
 } from '@/queries/admin'
 
 type AdminTab =
@@ -54,7 +54,6 @@ export const Route = createFileRoute('/admin')({
   component: AdminDashboardPage,
 })
 
-// Komponen Input Gambar + Upload langsung ke R2 + Tombol Reset
 function ImageUploaderField({
   label,
   value,
@@ -67,6 +66,7 @@ function ImageUploaderField({
   accept?: string
 }) {
   const [uploading, setUploading] = useState(false)
+  const [deleting, setDeleting] = useState(false)
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -90,6 +90,18 @@ function ImageUploaderField({
       alert('Terjadi kesalahan saat mengunggah file')
     } finally {
       setUploading(false)
+      e.target.value = ''
+    }
+  }
+
+  const handleRemoveImage = async () => {
+    if (!value) return
+    setDeleting(true)
+    try {
+      await deleteUploadedMedia({ data: value })
+    } finally {
+      onChange('')
+      setDeleting(false)
     }
   }
 
@@ -111,18 +123,20 @@ function ImageUploaderField({
             type="file"
             accept={accept}
             onChange={handleFileChange}
-            disabled={uploading}
+            disabled={uploading || deleting}
             className="hidden"
           />
         </label>
         {value && (
           <button
             type="button"
-            title="Kosongkan gambar"
-            onClick={() => onChange('')}
-            className="inline-flex items-center justify-center px-2.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-600 text-xs font-semibold cursor-pointer shrink-0"
+            title="Hapus gambar"
+            disabled={deleting}
+            onClick={handleRemoveImage}
+            className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-600 text-xs font-semibold cursor-pointer shrink-0"
           >
-            <X className="w-3.5 h-3.5" />
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>{deleting ? 'Menghapus...' : 'Hapus'}</span>
           </button>
         )}
       </div>
@@ -143,6 +157,7 @@ function AdminDashboardPage() {
   const data = Route.useLoaderData()
   const router = useRouter()
 
+  // ==================== SEMUA HOOKS DI PALING ATAS (FIX RULES OF HOOKS) ====================
   const [password, setPassword] = useState('')
   const [loginError, setLoginError] = useState('')
   const [loggingIn, setLoggingIn] = useState(false)
@@ -150,6 +165,177 @@ function AdminDashboardPage() {
   const [activeTab, setActiveTab] = useState<AdminTab>('berita')
   const [toast, setToast] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+
+  // 1. Profil (Beranda + Gambar & Keterangan Halaman /profil)
+  const [profilForm, setProfilForm] = useState({
+    id: data.profil?.id,
+    title: data.profil?.title || 'Profil Karang Pakuan',
+    description: data.profil?.description || '',
+    imageUrl: data.profil?.imageUrl || '',
+    shortProfileImage: data.profil?.shortProfileImage || '',
+    historyImage: data.profil?.historyImage || '',
+    pokdarwisImage: data.profil?.pokdarwisImage || '',
+    whatsapp1: data.profil?.whatsapp1 || '6281318375641',
+    whatsapp2: data.profil?.whatsapp2 || '',
+    instagramHandle: data.profil?.instagramHandle || '@basisirmudademang',
+    profilPageText: data.profilPageText,
+  })
+
+  useEffect(() => {
+    setProfilForm({
+      id: data.profil?.id,
+      title: data.profil?.title || 'Profil Karang Pakuan',
+      description: data.profil?.description || '',
+      imageUrl: data.profil?.imageUrl || '',
+      shortProfileImage: data.profil?.shortProfileImage || '',
+      historyImage: data.profil?.historyImage || '',
+      pokdarwisImage: data.profil?.pokdarwisImage || '',
+      whatsapp1: data.profil?.whatsapp1 || '6281318375641',
+      whatsapp2: data.profil?.whatsapp2 || '',
+      instagramHandle: data.profil?.instagramHandle || '@basisirmudademang',
+      profilPageText: data.profilPageText,
+    })
+  }, [data.profil, data.profilPageText])
+
+  // 1b. Visi Desa (/profil)
+  const [visiForm, setVisiForm] = useState({
+    id: data.vision?.id,
+    period: data.vision?.period || 'Periode 2019–2024',
+    visionTitle: data.vision?.visionTitle || 'BERKAH',
+    quote:
+      data.vision?.quote ||
+      '“Berkah adalah bertambahnya kebaikan yang terus menerus, baik kebaikan material (duniawi) maupun kebaikan spiritual (Ukhrawi).”',
+  })
+
+  useEffect(() => {
+    setVisiForm({
+      id: data.vision?.id,
+      period: data.vision?.period || 'Periode 2019–2024',
+      visionTitle: data.vision?.visionTitle || 'BERKAH',
+      quote:
+        data.vision?.quote ||
+        '“Berkah adalah bertambahnya kebaikan yang terus menerus, baik kebaikan material (duniawi) maupun kebaikan spiritual (Ukhrawi).”',
+    })
+  }, [data.vision])
+
+  // 1c. Misi Desa (/profil)
+  const emptyMisiForm = {
+    id: undefined as number | undefined,
+    sortOrder: (data.missions?.length || 0) + 1,
+    title: '',
+    description: '',
+  }
+  const [misiForm, setMisiForm] = useState(emptyMisiForm)
+
+  // 2. Destinasi (/destinasi & Beranda)
+  const defaultActivitiesList = [
+    {
+      icon: 'alam' as const,
+      judul: 'Wisata Alam',
+      deskripsi:
+        'Menikmati panorama alam, pemandangan danau, dan suasana pedesaan yang asri.',
+    },
+    {
+      icon: 'outdoor' as const,
+      judul: 'Aktivitas Outdoor',
+      deskripsi:
+        'Trekking, jelajah area perbukitan terbuka, atau beragam aktivitas kelompok.',
+    },
+    {
+      icon: 'edukasi' as const,
+      judul: 'Wisata Edukasi',
+      deskripsi:
+        'Belajar konservasi alam, lingkungan ekowisata, dan kekayaan kearifan lokal.',
+    },
+    {
+      icon: 'komunitas' as const,
+      judul: 'Kegiatan Komunitas',
+      deskripsi:
+        'Ruang berkumpul masyarakat, pentas budaya, dan perhelatan event desa.',
+    },
+  ]
+
+  const emptyDestForm = {
+    id: undefined as number | undefined,
+    title: 'BMD – Basisir Muda Demang',
+    slug: 'bmd-basisir-muda-demang',
+    badgeLocation: 'Basisir Muda Demang',
+    subLocation: 'Waduk Jatigede, Sumedang',
+    isFeatured: 1,
+    description:
+      'BMD (Basisir Muda Demang) merupakan destinasi wisata alam yang terletak di pesisir Waduk Jatigede, Desa Karangpakuan, Kecamatan Darmaraja, Kabupaten Sumedang. Mengusung konsep wisata alam, rekreasi, dan kebersamaan, BMD menawarkan panorama waduk dengan berbagai aktivitas seperti camping, wisata kuliner, memancing, wisata perahu, serta kegiatan pertemuan dan gathering.',
+    imageUrl: '',
+    locationText: 'Desa Karangpakuan, Sumedang',
+    operatingHours: '08.00 – 17.00 WIB',
+    ticketPrice: 'Rp10.000',
+    ticketUnit: '/ orang',
+    highlightsText:
+      'Wisata Alam, Camping Ground, Aula Pertemuan, Wisata Kuliner, Wisata Memancing, Perahu Wisata',
+    activitiesList: defaultActivitiesList,
+    facilitiesText:
+      'Area Parkir, Toilet Bersih, Gazebo Santai, Warung Kuliner, Musholla, Fasilitas Lainnya',
+  }
+  const [destForm, setDestForm] = useState(emptyDestForm)
+
+  // 3. Galeri
+  const emptyGaleriForm = {
+    id: undefined as number | undefined,
+    type: 'foto' as 'foto' | 'video',
+    title: '',
+    subtitle: '',
+    duration: '02:30',
+    mediaUrl: '',
+    thumbnailUrl: '',
+  }
+  const [galeriForm, setGaleriForm] = useState(emptyGaleriForm)
+
+  // 4. Paket Wisata
+  const emptyPaketForm = {
+    id: undefined as number | undefined,
+    title: '',
+    slug: '',
+    categoryBadge: 'EDUKASI & ALAM',
+    subLocation: 'Basisir Muda Demang',
+    duration: '1 Hari (08.00 – 16.00)',
+    capacity: 'Min. 10 Orang',
+    price: 'Rp85.000',
+    priceUnit: '/ orang',
+    isPopular: 0,
+    description: '',
+    facilitiesText: 'Pemandu lokal, Tiket masuk, Makan siang liwet, Dokumentasi',
+    imageUrl: '',
+  }
+  const [paketForm, setPaketForm] = useState(emptyPaketForm)
+
+  // 5. Produk Lokal UMKM
+  const emptyProdukForm = {
+    id: undefined as number | undefined,
+    productName: '',
+    badge: 'OLAHAN PANGAN',
+    badgeColor: 'bg-amber-600 text-white',
+    category: 'PRODUK UMKM DESA',
+    description: '',
+    price: 'Rp15.000 / pack',
+    imageUrl: '',
+    isFeatured: 1,
+  }
+  const [produkForm, setProdukForm] = useState(emptyProdukForm)
+
+  // 6. Berita & Agenda
+  const emptyBeritaForm = {
+    id: undefined as number | undefined,
+    category: 'BERITA DESA' as ArticleCategoryType,
+    title: '',
+    slug: '',
+    displayDate: '01 DES 2026',
+    summary: '',
+    content: '',
+    eventTime: '08.00 – 16.00 WIB',
+    eventLocation: 'Kawasan Basisir Muda Demang (BMD)',
+    eventDescription: '',
+    imageUrl: '',
+  }
+  const [beritaForm, setBeritaForm] = useState(emptyBeritaForm)
 
   const notify = (msg: string) => {
     setToast(msg)
@@ -199,9 +385,10 @@ function AdminDashboardPage() {
               <input
                 type="password"
                 required
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Default: karangpakuan2026"
+                placeholder="Masukkan password admin..."
                 className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:border-[#0f3456] focus:outline-none"
               />
             </div>
@@ -222,124 +409,6 @@ function AdminDashboardPage() {
       </div>
     )
   }
-
-  // ==================== STATE FORM TIAP MODUL ====================
-  // 1. Profil (Beranda + Gambar Halaman /profil)
-  const [profilForm, setProfilForm] = useState({
-    id: data.profil?.id,
-    title: data.profil?.title || 'Profil Karang Pakuan',
-    description: data.profil?.description || '',
-    imageUrl: data.profil?.imageUrl || '',
-    shortProfileImage: data.profil?.shortProfileImage || '',
-    historyImage: data.profil?.historyImage || '',
-    pokdarwisImage: data.profil?.pokdarwisImage || '',
-    whatsapp1: data.profil?.whatsapp1 || '6281318375641',
-    whatsapp2: data.profil?.whatsapp2 || '',
-    instagramHandle: data.profil?.instagramHandle || '@basisirmudademang',
-    tiktokHandle: data.profil?.tiktokHandle || '@basisirmudademang',
-  })
-
-  // 1b. Visi Desa (/profil)
-  const [visiForm, setVisiForm] = useState({
-    id: data.vision?.id,
-    period: data.vision?.period || 'PERIODE 2025 – 2030',
-    visionTitle:
-      data.vision?.visionTitle ||
-      'Terwujudnya Desa Wisata Karangpakuan yang Mandiri, Berbudaya, dan Berkelanjutan',
-    quote:
-      data.vision?.quote ||
-      '“Membangun pariwisata berbasis kearifan lokal dan kelestarian alam Waduk Jatigede untuk kesejahteraan masyarakat.”',
-  })
-
-  // 1c. Misi Desa (/profil)
-  const emptyMisiForm = {
-    id: undefined as number | undefined,
-    sortOrder: (data.missions?.length || 0) + 1,
-    title: '',
-    description: '',
-  }
-  const [misiForm, setMisiForm] = useState(emptyMisiForm)
-
-  // 2. Destinasi
-  const emptyDestForm = {
-    id: undefined as number | undefined,
-    title: '',
-    slug: '',
-    category: 'Wisata Alam',
-    badgeLocation: 'Basisir Muda Demang',
-    subLocation: 'Waduk Jatigede, Sumedang',
-    isFeatured: 1,
-    description: '',
-    imageUrl: '',
-    locationText: 'Desa Karangpakuan, Sumedang',
-    operatingHours: '08.00 – 17.00 WIB',
-    ticketPrice: 'Rp10.000',
-    ticketUnit: '/ orang',
-    highlightsText: 'Wisata Alam, Spot Foto, Camping Ground',
-  }
-  const [destForm, setDestForm] = useState(emptyDestForm)
-
-  // 3. Galeri
-  const emptyGaleriForm = {
-    id: undefined as number | undefined,
-    type: 'foto' as 'foto' | 'video',
-    title: '',
-    subtitle: '',
-    duration: '02:30',
-    mediaUrl: '',
-    thumbnailUrl: '',
-  }
-  const [galeriForm, setGaleriForm] = useState(emptyGaleriForm)
-
-  // 4. Paket Wisata
-  const emptyPaketForm = {
-    id: undefined as number | undefined,
-    title: '',
-    slug: '',
-    categoryBadge: 'EDUKASI & ALAM',
-    subLocation: 'Basisir Muda Demang',
-    duration: '1 Hari (08.00 – 16.00)',
-    capacity: 'Min. 10 Orang',
-    price: 'Rp85.000',
-    priceUnit: '/ orang',
-    isPopular: 0,
-    description: '',
-    facilitiesText: 'Pemandu lokal, Tiket masuk, Makan siang liwet, Dokumentasi',
-    imageUrl: '',
-  }
-  const [paketForm, setPaketForm] = useState(emptyPaketForm)
-
-  // 5. Produk Lokal UMKM
-  const emptyProdukForm = {
-    id: undefined as number | undefined,
-    productName: '',
-    badge: 'OLAHAN PANGAN',
-    badgeColor: 'bg-amber-600 text-white',
-    category: 'PRODUK UMKM DESA',
-    description: '',
-    price: 'Rp15.000 / pack',
-    imageUrl: '',
-    isFeatured: 1,
-  }
-  const [produkForm, setProdukForm] = useState(emptyProdukForm)
-
-  // 6. Berita & Agenda (Terpisah struktur isiannya)
-  const emptyBeritaForm = {
-    id: undefined as number | undefined,
-    category: 'BERITA DESA' as ArticleCategoryType,
-    title: '',
-    slug: '',
-    displayDate: '01 DES 2026',
-    // Field khusus BERITA DESA:
-    summary: '',
-    content: '',
-    // Field khusus AGENDA DESA:
-    eventTime: '08.00 – 16.00 WIB',
-    eventLocation: 'Kawasan Basisir Muda Demang (BMD)',
-    eventDescription: '',
-    imageUrl: '',
-  }
-  const [beritaForm, setBeritaForm] = useState(emptyBeritaForm)
 
   const handleLogout = async () => {
     await logoutAdmin()
@@ -525,7 +594,6 @@ function AdminDashboardPage() {
                 </p>
               </div>
 
-              {/* Pilihan Jenis Konten (Hanya 2 Kategori) */}
               <div className="grid grid-cols-2 gap-2.5 p-1.5 rounded-2xl bg-slate-100 border border-slate-200/80">
                 <button
                   type="button"
@@ -565,7 +633,6 @@ function AdminDashboardPage() {
               </div>
 
               {beritaForm.category === 'BERITA DESA' ? (
-                /* ========== FORM KHUSUS BERITA DESA ========== */
                 <>
                   <div className="space-y-1">
                     <label className="text-xs font-bold text-slate-700">
@@ -648,7 +715,6 @@ function AdminDashboardPage() {
                   />
                 </>
               ) : (
-                /* ========== FORM KHUSUS AGENDA DESA ========== */
                 <>
                   <div className="space-y-1">
                     <label className="text-xs font-bold text-slate-700">
@@ -778,7 +844,6 @@ function AdminDashboardPage() {
               </div>
             </form>
 
-            {/* Daftar Berita & Agenda */}
             <div className="lg:col-span-7 space-y-3">
               {data.articles.length === 0 ? (
                 <div className="bg-white rounded-3xl border border-slate-200 p-8 text-center text-xs text-slate-500">
@@ -824,7 +889,6 @@ function AdminDashboardPage() {
                           title="Edit"
                           onClick={() => {
                             if (isAgenda) {
-                              // Parse waktu & deskripsi jika berasal dari format agenda
                               const lines = (item.content || '').split('\n')
                               const timeLine = lines.find((l) =>
                                 l.startsWith('Waktu Pelaksanaan:'),
@@ -899,28 +963,54 @@ function AdminDashboardPage() {
           </div>
         )}
 
-        {/* ==================== TAB 2: DESTINASI ==================== */}
+        {/* ==================== TAB 2: DESTINASI (/destinasi & Beranda) ==================== */}
         {activeTab === 'destinasi' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <form
               onSubmit={async (e) => {
                 e.preventDefault()
                 setSaving(true)
-                await saveDestination({ data: destForm })
+                await saveDestination({
+                  data: {
+                    id: destForm.id,
+                    title: destForm.title,
+                    slug: destForm.slug,
+                    badgeLocation: destForm.badgeLocation,
+                    subLocation: destForm.subLocation,
+                    isFeatured: destForm.isFeatured,
+                    description: destForm.description,
+                    imageUrl: destForm.imageUrl,
+                    locationText: destForm.locationText,
+                    operatingHours: destForm.operatingHours,
+                    ticketPrice: destForm.ticketPrice,
+                    ticketUnit: destForm.ticketUnit,
+                    highlightsText: destForm.highlightsText,
+                    activitiesJson: JSON.stringify(destForm.activitiesList),
+                    facilitiesText: destForm.facilitiesText,
+                  },
+                })
                 setDestForm(emptyDestForm)
                 setSaving(false)
                 notify('Destinasi berhasil disimpan ke D1!')
                 await router.invalidate()
               }}
-              className="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-6 space-y-4 self-start"
+              className="lg:col-span-6 bg-white rounded-3xl border border-slate-200 p-6 space-y-4 self-start"
             >
-              <h2 className="text-lg font-extrabold text-[#0f3456]">
-                {destForm.id ? 'Edit Destinasi' : 'Tambah Destinasi'}
-              </h2>
+              <div>
+                <h2 className="text-lg font-extrabold text-[#0f3456]">
+                  {destForm.id
+                    ? 'Edit Konten Halaman Destinasi'
+                    : 'Tambah / Atur Konten Destinasi'}
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Semua keterangan, harga tiket, aktivitas, dan fasilitas di
+                  halaman <code>/destinasi</code> dikelola di sini.
+                </p>
+              </div>
 
               <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-700">
-                  Nama Destinasi
+                  Nama Utama Destinasi
                 </label>
                 <input
                   required
@@ -935,13 +1025,57 @@ function AdminDashboardPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-700">
-                    Kategori
+                    Badge Nama di Foto
                   </label>
                   <input
-                    required
-                    value={destForm.category}
+                    value={destForm.badgeLocation}
                     onChange={(e) =>
-                      setDestForm({ ...destForm, category: e.target.value })
+                      setDestForm({
+                        ...destForm,
+                        badgeLocation: e.target.value,
+                      })
+                    }
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">
+                    Sub Lokasi (Kanan Bawah Foto)
+                  </label>
+                  <input
+                    value={destForm.subLocation}
+                    onChange={(e) =>
+                      setDestForm({ ...destForm, subLocation: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">
+                    Lokasi Teks
+                  </label>
+                  <input
+                    value={destForm.locationText}
+                    onChange={(e) =>
+                      setDestForm({ ...destForm, locationText: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">
+                    Jam Operasional
+                  </label>
+                  <input
+                    value={destForm.operatingHours}
+                    onChange={(e) =>
+                      setDestForm({
+                        ...destForm,
+                        operatingHours: e.target.value,
+                      })
                     }
                     className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
                   />
@@ -960,39 +1094,9 @@ function AdminDashboardPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700">
-                    Jam Operasional
-                  </label>
-                  <input
-                    value={destForm.operatingHours}
-                    onChange={(e) =>
-                      setDestForm({
-                        ...destForm,
-                        operatingHours: e.target.value,
-                      })
-                    }
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700">
-                    Lokasi Singkat
-                  </label>
-                  <input
-                    value={destForm.subLocation}
-                    onChange={(e) =>
-                      setDestForm({ ...destForm, subLocation: e.target.value })
-                    }
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
-                  />
-                </div>
-              </div>
-
               <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-700">
-                  Deskripsi Destinasi
+                  Deskripsi Utama Destinasi
                 </label>
                 <textarea
                   required
@@ -1021,6 +1125,56 @@ function AdminDashboardPage() {
                 />
               </div>
 
+              {/* Editor 4 Kartu Ragam Pengalaman / Aktivitas */}
+              <div className="space-y-2.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
+                <p className="text-xs font-extrabold text-[#0f3456]">
+                  4 Kartu &ldquo;Daya Tarik &amp; Aktivitas&rdquo;
+                </p>
+                {destForm.activitiesList.map((act, idx) => (
+                  <div
+                    key={idx}
+                    className="grid grid-cols-1 sm:grid-cols-12 gap-2 bg-white p-2.5 rounded-xl border border-slate-200/80"
+                  >
+                    <input
+                      value={act.judul}
+                      onChange={(e) => {
+                        const updated = [...destForm.activitiesList]
+                        updated[idx] = { ...act, judul: e.target.value }
+                        setDestForm({ ...destForm, activitiesList: updated })
+                      }}
+                      className="sm:col-span-4 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold"
+                      placeholder="Judul kartu"
+                    />
+                    <input
+                      value={act.deskripsi}
+                      onChange={(e) => {
+                        const updated = [...destForm.activitiesList]
+                        updated[idx] = { ...act, deskripsi: e.target.value }
+                        setDestForm({ ...destForm, activitiesList: updated })
+                      }}
+                      className="sm:col-span-8 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                      placeholder="Keterangan singkat aktivitas"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">
+                  Fasilitas Lengkap (pisahkan dengan koma)
+                </label>
+                <input
+                  value={destForm.facilitiesText}
+                  onChange={(e) =>
+                    setDestForm({
+                      ...destForm,
+                      facilitiesText: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                />
+              </div>
+
               <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
                 <input
                   type="checkbox"
@@ -1036,7 +1190,7 @@ function AdminDashboardPage() {
               </label>
 
               <ImageUploaderField
-                label="Foto Destinasi"
+                label="Foto Utama Destinasi"
                 value={destForm.imageUrl}
                 onChange={(url) =>
                   setDestForm({ ...destForm, imageUrl: url })
@@ -1052,7 +1206,7 @@ function AdminDashboardPage() {
                   {saving
                     ? 'Menyimpan...'
                     : destForm.id
-                      ? 'Simpan Perubahan'
+                      ? 'Simpan Perubahan Destinasi'
                       : 'Simpan Destinasi'}
                 </button>
                 {destForm.id && (
@@ -1067,65 +1221,102 @@ function AdminDashboardPage() {
               </div>
             </form>
 
-            <div className="lg:col-span-7 space-y-3">
-              {data.destinations.map((item) => (
-                <div
-                  key={item.id}
-                  className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-4"
-                >
-                  <div className="min-w-0">
-                    <span className="text-[10px] font-bold text-sky-700 uppercase">
-                      {item.category} • {item.ticketPrice}
-                    </span>
-                    <h3 className="text-sm font-bold text-[#0f3456] truncate">
-                      {item.title}
-                    </h3>
-                    <p className="text-xs text-slate-500 truncate">
-                      {item.description}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setDestForm({
-                          id: item.id,
-                          title: item.title,
-                          slug: item.slug,
-                          category: item.category,
-                          badgeLocation: item.badgeLocation || '',
-                          subLocation: item.subLocation || '',
-                          isFeatured: item.isFeatured ?? 1,
-                          description: item.description,
-                          imageUrl: item.imageUrl || '',
-                          locationText: item.locationText || '',
-                          operatingHours: item.operatingHours || '',
-                          ticketPrice: item.ticketPrice || '',
-                          ticketUnit: item.ticketUnit || '/ orang',
-                          highlightsText: item.highlightsJson
-                            ? JSON.parse(item.highlightsJson).join(', ')
-                            : '',
-                        })
-                      }
-                      className="p-2 rounded-lg bg-sky-50 text-[#0f3456] hover:bg-sky-100 cursor-pointer"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (!confirm('Hapus destinasi ini?')) return
-                        await deleteDestination({ data: item.id })
-                        notify('Destinasi dihapus')
-                        await router.invalidate()
-                      }}
-                      className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+            <div className="lg:col-span-6 space-y-3">
+              {data.destinations.length === 0 ? (
+                <div className="bg-white rounded-3xl border border-slate-200 p-8 text-center text-xs text-slate-500">
+                  Belum ada data destinasi di database D1 (saat ini halaman{' '}
+                  <code>/destinasi</code> menampilkan teks bawaan). Klik{' '}
+                  <strong>Simpan Destinasi</strong> di samping untuk menyimpan
+                  dan mengganti foto serta keterangannya.
                 </div>
-              ))}
+              ) : (
+                data.destinations.map((item) => (
+                  <div
+                    key={item.id}
+                    className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-4"
+                  >
+                    <div className="min-w-0">
+                      <span className="text-[10px] font-bold text-sky-700 uppercase">
+                        {item.badgeLocation || 'Destinasi'} • {item.ticketPrice}
+                      </span>
+                      <h3 className="text-sm font-bold text-[#0f3456] truncate">
+                        {item.title}
+                      </h3>
+                      <p className="text-xs text-slate-500 truncate">
+                        {item.description}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          let parsedActs = defaultActivitiesList
+                          try {
+                            if (item.activitiesJson) {
+                              const arr = JSON.parse(item.activitiesJson)
+                              if (Array.isArray(arr) && arr.length > 0) {
+                                parsedActs = arr
+                              }
+                            }
+                          } catch {
+                            parsedActs = defaultActivitiesList
+                          }
+
+                          let parsedFas =
+                            'Area Parkir, Toilet Bersih, Gazebo Santai, Warung Kuliner, Musholla, Fasilitas Lainnya'
+                          try {
+                            if (item.facilitiesJson) {
+                              const arr = JSON.parse(item.facilitiesJson)
+                              if (Array.isArray(arr) && arr.length > 0) {
+                                parsedFas = arr
+                                  .map((f: { nama: string }) => f.nama)
+                                  .join(', ')
+                              }
+                            }
+                          } catch {
+                            // keep default
+                          }
+
+                          setDestForm({
+                            id: item.id,
+                            title: item.title,
+                            slug: item.slug,
+                            badgeLocation: item.badgeLocation || '',
+                            subLocation: item.subLocation || '',
+                            isFeatured: item.isFeatured ?? 1,
+                            description: item.description,
+                            imageUrl: item.imageUrl || '',
+                            locationText: item.locationText || '',
+                            operatingHours: item.operatingHours || '',
+                            ticketPrice: item.ticketPrice || '',
+                            ticketUnit: item.ticketUnit || '/ orang',
+                            highlightsText: item.highlightsJson
+                              ? JSON.parse(item.highlightsJson).join(', ')
+                              : '',
+                            activitiesList: parsedActs,
+                            facilitiesText: parsedFas,
+                          })
+                        }}
+                        className="p-2 rounded-lg bg-sky-50 text-[#0f3456] hover:bg-sky-100 cursor-pointer"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!confirm('Hapus destinasi ini?')) return
+                          await deleteDestination({ data: item.id })
+                          notify('Destinasi dihapus')
+                          await router.invalidate()
+                        }}
+                        className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
         )}
@@ -1551,7 +1742,6 @@ function AdminDashboardPage() {
               </div>
             </form>
 
-            {/* Daftar Produk Lokal */}
             <div className="lg:col-span-7 space-y-3">
               <div className="bg-white rounded-2xl border border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs font-semibold text-slate-600">
@@ -1711,7 +1901,7 @@ function AdminDashboardPage() {
           </div>
         )}
 
-        {/* ==================== TAB 5: GALERI MEDIA (LENGKAP CRUD) ==================== */}
+        {/* ==================== TAB 5: GALERI MEDIA ==================== */}
         {activeTab === 'galeri' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <form
@@ -1932,123 +2122,407 @@ function AdminDashboardPage() {
                 await saveVillageProfile({ data: profilForm })
                 setSaving(false)
                 notify(
-                  'Pengaturan Profil Beranda & Gambar Halaman /profil disimpan!',
+                  'Seluruh teks & gambar Beranda serta Halaman /profil disimpan!',
                 )
                 await router.invalidate()
               }}
-              className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 space-y-5"
+              className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 space-y-6"
             >
               <div>
                 <h2 className="text-lg font-extrabold text-[#0f3456]">
-                  Pengaturan Gambar &amp; Informasi Profil Desa
+                  Pengaturan Keterangan &amp; Gambar Beranda + Halaman /profil
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Mengatur gambar di Beranda maupun 3 foto utama di halaman{' '}
-                  <code>/profil</code>.
+                  Edit foto maupun paragraf teks yang tampil di halaman utama (
+                  <code>/</code>) dan halaman profil lengkap (
+                  <code>/profil</code>).
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                <div className="space-y-4">
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-700">
-                      Judul Profil (Beranda)
-                    </label>
-                    <input
-                      required
-                      value={profilForm.title}
-                      onChange={(e) =>
-                        setProfilForm({ ...profilForm, title: e.target.value })
-                      }
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-700">
-                      Deskripsi Profil (Beranda)
-                    </label>
-                    <textarea
-                      required
-                      rows={4}
-                      value={profilForm.description}
-                      onChange={(e) =>
-                        setProfilForm({
-                          ...profilForm,
-                          description: e.target.value,
-                        })
-                      }
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
+              {/* Bagian A: Halaman Beranda & Kontak */}
+              <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-4">
+                <h3 className="text-sm font-extrabold text-[#0f3456]">
+                  A. Bagian Profil di Halaman Beranda (/) &amp; Kontak WhatsApp
+                </h3>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                  <div className="space-y-3">
                     <div className="space-y-1">
                       <label className="text-xs font-bold text-slate-700">
-                        WhatsApp Utama
+                        Judul Profil (Beranda)
                       </label>
                       <input
-                        value={profilForm.whatsapp1}
+                        required
+                        value={profilForm.title}
                         onChange={(e) =>
                           setProfilForm({
                             ...profilForm,
-                            whatsapp1: e.target.value,
+                            title: e.target.value,
                           })
                         }
-                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs bg-white"
                       />
                     </div>
 
                     <div className="space-y-1">
                       <label className="text-xs font-bold text-slate-700">
-                        WhatsApp Cadangan
+                        Deskripsi Profil (Beranda)
                       </label>
-                      <input
-                        value={profilForm.whatsapp2}
+                      <textarea
+                        required
+                        rows={4}
+                        value={profilForm.description}
                         onChange={(e) =>
                           setProfilForm({
                             ...profilForm,
-                            whatsapp2: e.target.value,
+                            description: e.target.value,
                           })
                         }
-                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs bg-white"
                       />
                     </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <label className="text-xs font-bold text-slate-700">
+                          WhatsApp Utama
+                        </label>
+                        <input
+                          value={profilForm.whatsapp1}
+                          onChange={(e) =>
+                            setProfilForm({
+                              ...profilForm,
+                              whatsapp1: e.target.value,
+                            })
+                          }
+                          className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs bg-white"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-xs font-bold text-slate-700">
+                          WhatsApp Cadangan
+                        </label>
+                        <input
+                          value={profilForm.whatsapp2}
+                          onChange={(e) =>
+                            setProfilForm({
+                              ...profilForm,
+                              whatsapp2: e.target.value,
+                            })
+                          }
+                          className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs bg-white"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <ImageUploaderField
+                      label="Foto Profil di Halaman Beranda (/)"
+                      value={profilForm.imageUrl}
+                      onChange={(url) =>
+                        setProfilForm({ ...profilForm, imageUrl: url })
+                      }
+                    />
                   </div>
                 </div>
+              </div>
 
-                <div className="space-y-4">
-                  <ImageUploaderField
-                    label="1. Foto Profil di Halaman Beranda (/)"
-                    value={profilForm.imageUrl}
-                    onChange={(url) =>
-                      setProfilForm({ ...profilForm, imageUrl: url })
-                    }
-                  />
+              {/* Bagian B: Profil Singkat Karang Pakuan (/profil) */}
+              <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-4">
+                <h3 className="text-sm font-extrabold text-[#0f3456]">
+                  B. Section &ldquo;Profil Singkat Karang Pakuan&rdquo; (Halaman
+                  /profil)
+                </h3>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                  <div className="space-y-3">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">
+                        Judul Utama Profil Singkat
+                      </label>
+                      <input
+                        value={profilForm.profilPageText.shortProfileHeading}
+                        onChange={(e) =>
+                          setProfilForm({
+                            ...profilForm,
+                            profilPageText: {
+                              ...profilForm.profilPageText,
+                              shortProfileHeading: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs bg-white"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">
+                        Paragraf 1 (Letak &amp; Luas Wilayah)
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={profilForm.profilPageText.shortProfileP1}
+                        onChange={(e) =>
+                          setProfilForm({
+                            ...profilForm,
+                            profilPageText: {
+                              ...profilForm.profilPageText,
+                              shortProfileP1: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs bg-white"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">
+                        Paragraf 2 (Potensi Ekonomi &amp; Kelembagaan)
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={profilForm.profilPageText.shortProfileP2}
+                        onChange={(e) =>
+                          setProfilForm({
+                            ...profilForm,
+                            profilPageText: {
+                              ...profilForm.profilPageText,
+                              shortProfileP2: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs bg-white"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">
+                        Paragraf 3 (Daya Tarik Waduk Jatigede &amp; BMD)
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={profilForm.profilPageText.shortProfileP3}
+                        onChange={(e) =>
+                          setProfilForm({
+                            ...profilForm,
+                            profilPageText: {
+                              ...profilForm.profilPageText,
+                              shortProfileP3: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs bg-white"
+                      />
+                    </div>
+                  </div>
 
-                  <ImageUploaderField
-                    label="2. Foto 'Profil Singkat Desa' (Halaman /profil)"
-                    value={profilForm.shortProfileImage}
-                    onChange={(url) =>
-                      setProfilForm({ ...profilForm, shortProfileImage: url })
-                    }
-                  />
+                  <div>
+                    <ImageUploaderField
+                      label="Foto 'Profil Singkat Desa' (Halaman /profil)"
+                      value={profilForm.shortProfileImage}
+                      onChange={(url) =>
+                        setProfilForm({
+                          ...profilForm,
+                          shortProfileImage: url,
+                        })
+                      }
+                    />
+                  </div>
+                </div>
+              </div>
 
-                  <ImageUploaderField
-                    label="3. Foto Bagian 'Sejarah Desa' (Halaman /profil)"
-                    value={profilForm.historyImage}
-                    onChange={(url) =>
-                      setProfilForm({ ...profilForm, historyImage: url })
-                    }
-                  />
+              {/* Bagian C: Sejarah & Identitas Desa (/profil) */}
+              <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-4">
+                <h3 className="text-sm font-extrabold text-[#0f3456]">
+                  C. Section &ldquo;Sejarah &amp; Identitas Desa&rdquo; (Halaman
+                  /profil)
+                </h3>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-3 gap-3">
+                      <div className="col-span-2 space-y-1">
+                        <label className="text-xs font-bold text-slate-700">
+                          Judul Banner Foto Sejarah
+                        </label>
+                        <input
+                          value={profilForm.profilPageText.historyImageTitle}
+                          onChange={(e) =>
+                            setProfilForm({
+                              ...profilForm,
+                              profilPageText: {
+                                ...profilForm.profilPageText,
+                                historyImageTitle: e.target.value,
+                              },
+                            })
+                          }
+                          className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs bg-white"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-xs font-bold text-slate-700">
+                          Tahun Berdiri
+                        </label>
+                        <input
+                          value={profilForm.profilPageText.historyEstYear}
+                          onChange={(e) =>
+                            setProfilForm({
+                              ...profilForm,
+                              profilPageText: {
+                                ...profilForm.profilPageText,
+                                historyEstYear: e.target.value,
+                              },
+                            })
+                          }
+                          className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs bg-white"
+                        />
+                      </div>
+                    </div>
 
-                  <ImageUploaderField
-                    label="4. Foto Bagian 'Struktur Pokdarwis' (Halaman /profil)"
-                    value={profilForm.pokdarwisImage}
-                    onChange={(url) =>
-                      setProfilForm({ ...profilForm, pokdarwisImage: url })
-                    }
-                  />
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">
+                        Paragraf Sejarah 1 (Pemekaran Desa)
+                      </label>
+                      <textarea
+                        rows={4}
+                        value={profilForm.profilPageText.historyP1}
+                        onChange={(e) =>
+                          setProfilForm({
+                            ...profilForm,
+                            profilPageText: {
+                              ...profilForm.profilPageText,
+                              historyP1: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs bg-white"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">
+                        Paragraf Sejarah 2 (Perjuangan &amp; Nilai Identitas)
+                      </label>
+                      <textarea
+                        rows={4}
+                        value={profilForm.profilPageText.historyP2}
+                        onChange={(e) =>
+                          setProfilForm({
+                            ...profilForm,
+                            profilPageText: {
+                              ...profilForm.profilPageText,
+                              historyP2: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs bg-white"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">
+                        Kutipan Bawah Sejarah
+                      </label>
+                      <input
+                        value={profilForm.profilPageText.historyQuote}
+                        onChange={(e) =>
+                          setProfilForm({
+                            ...profilForm,
+                            profilPageText: {
+                              ...profilForm.profilPageText,
+                              historyQuote: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs bg-white"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <ImageUploaderField
+                      label="Foto Bagian 'Sejarah Desa' (Halaman /profil)"
+                      value={profilForm.historyImage}
+                      onChange={(url) =>
+                        setProfilForm({ ...profilForm, historyImage: url })
+                      }
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Bagian D: Pokdarwis & Pengelola (/profil) */}
+              <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-4">
+                <h3 className="text-sm font-extrabold text-[#0f3456]">
+                  D. Section &ldquo;Pokdarwis &amp; Pengelola&rdquo; (Halaman
+                  /profil)
+                </h3>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-3 gap-3">
+                      <div className="col-span-2 space-y-1">
+                        <label className="text-xs font-bold text-slate-700">
+                          Judul Banner Pokdarwis
+                        </label>
+                        <input
+                          value={profilForm.profilPageText.pokdarwisTitle}
+                          onChange={(e) =>
+                            setProfilForm({
+                              ...profilForm,
+                              profilPageText: {
+                                ...profilForm.profilPageText,
+                                pokdarwisTitle: e.target.value,
+                              },
+                            })
+                          }
+                          className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs bg-white"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-xs font-bold text-slate-700">
+                          Badge Kanan
+                        </label>
+                        <input
+                          value={profilForm.profilPageText.pokdarwisBadge}
+                          onChange={(e) =>
+                            setProfilForm({
+                              ...profilForm,
+                              profilPageText: {
+                                ...profilForm.profilPageText,
+                                pokdarwisBadge: e.target.value,
+                              },
+                            })
+                          }
+                          className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs bg-white"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">
+                        Deskripsi Pokdarwis &amp; Pengelola
+                      </label>
+                      <textarea
+                        rows={5}
+                        value={profilForm.profilPageText.pokdarwisDescription}
+                        onChange={(e) =>
+                          setProfilForm({
+                            ...profilForm,
+                            profilPageText: {
+                              ...profilForm.profilPageText,
+                              pokdarwisDescription: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs bg-white"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <ImageUploaderField
+                      label="Foto Bagian 'Struktur Pokdarwis' (Halaman /profil)"
+                      value={profilForm.pokdarwisImage}
+                      onChange={(url) =>
+                        setProfilForm({ ...profilForm, pokdarwisImage: url })
+                      }
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -2057,7 +2531,9 @@ function AdminDashboardPage() {
                 disabled={saving}
                 className="bg-[#0f3456] hover:bg-[#164775] text-white text-xs font-bold px-6 py-3 rounded-xl cursor-pointer"
               >
-                {saving ? 'Menyimpan...' : 'Simpan Semua Gambar & Profil'}
+                {saving
+                  ? 'Menyimpan...'
+                  : 'Simpan Semua Gambar & Keterangan Profil'}
               </button>
             </form>
 
