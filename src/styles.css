@@ -37,16 +37,53 @@ html.dark body {
 html.dark .bg-\[\#F8FAFC\],
 html.dark .bg-\[\#F1F5F9\],
 html.dark .bg-slate-50,
+html.dark .bg-slate-50\/50,
 html.dark .bg-slate-50\/60,
 html.dark .bg-slate-50\/70,
-html.dark .bg-slate-100 {
+html.dark .bg-slate-50\/80,
+html.dark .bg-slate-50\/90,
+html.dark .bg-slate-100,
+html.dark .bg-slate-100\/70,
+html.dark .bg-slate-100\/80 {
   background-color: #060f1d !important;
 }
 
 /* Kartu & Container Putih */
 html.dark .bg-white,
+html.dark .bg-white\/90,
 html.dark .bg-white\/95 {
   background-color: #0d1b2e !important;
+}
+
+/* Kartu Info & Box di dalam Container Putih (Profil, Destinasi, Paket Wisata) */
+html.dark .bg-white .bg-slate-50,
+html.dark .bg-white .bg-slate-50\/60,
+html.dark .bg-white .bg-slate-50\/70,
+html.dark .bg-white .bg-slate-50\/80,
+html.dark .bg-white .bg-slate-100,
+html.dark .bg-white .bg-slate-100\/70,
+html.dark .bg-white .bg-slate-100\/80,
+html.dark .bg-white .bg-\[\#F8FAFC\] {
+  background-color: #132640 !important;
+}
+
+/* Box Harga / Highlight Bernuansa Amber, Orange, Emerald di Paket Wisata & Destinasi */
+html.dark .bg-amber-50,
+html.dark .bg-amber-50\/60,
+html.dark .bg-amber-50\/70,
+html.dark .bg-amber-50\/80,
+html.dark .bg-amber-100\/60,
+html.dark .bg-orange-50,
+html.dark .bg-orange-50\/70,
+html.dark .bg-orange-50\/80 {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+}
+
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-50\/70,
+html.dark .bg-emerald-50\/80,
+html.dark .bg-teal-50 {
+  background-color: rgba(16, 185, 129, 0.14) !important;
 }
 
 /* Warna Teks Utama (#0f3456 & slate gelap) */
@@ -75,13 +112,20 @@ html.dark .border-slate-200\/70,
 html.dark .border-slate-200\/80,
 html.dark .border-slate-300,
 html.dark .border-sky-100,
+html.dark .border-sky-200,
 html.dark .border-sky-200\/80,
-html.dark .border-amber-200\/70 {
+html.dark .border-amber-100,
+html.dark .border-amber-200,
+html.dark .border-amber-200\/70,
+html.dark .border-amber-200\/80,
+html.dark .border-orange-200\/70,
+html.dark .border-emerald-200\/70 {
   border-color: rgba(148, 163, 184, 0.18) !important;
 }
 
 /* Badge & Pil Latar Lembut (bg-sky-50, bg-sky-100, dll) */
 html.dark .bg-sky-50,
+html.dark .bg-sky-50\/70,
 html.dark .bg-sky-50\/80,
 html.dark .bg-sky-50\/90,
 html.dark .bg-sky-100 {
