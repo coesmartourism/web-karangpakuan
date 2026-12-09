@@ -7,6 +7,7 @@ import {
   ChevronDown,
   Clock,
   Building2,
+  MapPin,
 } from 'lucide-react'
 import { PageHero } from '@/components/PageHero'
 import { getArticleDetailBySlug } from '@/queries/informasi'
@@ -121,6 +122,61 @@ const defaultRelatedCards = [
   },
 ]
 
+export interface ParsedArticleBody {
+  caption: string
+  eventTime: string
+  eventLocation: string
+  body: string
+}
+
+export function parseStoredArticleContent(
+  rawContent: string | null | undefined,
+  fallbackSummary = '',
+): ParsedArticleBody {
+  const raw = (rawContent || '').trim()
+  if (!raw) {
+    return {
+      caption: '',
+      eventTime: '',
+      eventLocation: fallbackSummary,
+      body: '',
+    }
+  }
+
+  let caption = ''
+  let eventTime = ''
+  let eventLocation = ''
+  const remainingLines: string[] = []
+
+  const lines = raw.split('\n')
+  for (const line of lines) {
+    if (line.startsWith('Caption Foto:')) {
+      caption = line.replace('Caption Foto:', '').trim()
+    } else if (line.startsWith('Waktu Pelaksanaan:')) {
+      const rest = line.replace('Waktu Pelaksanaan:', '').trim()
+      // Menangani format lama yang mungkin menyatu dalam 1 baris: "13.00 WIB Lokasi Acara: Ruang Dosen"
+      if (rest.includes('Lokasi Acara:')) {
+        const [tPart, lPart] = rest.split('Lokasi Acara:')
+        eventTime = tPart.trim()
+        eventLocation = lPart.trim()
+      } else {
+        eventTime = rest
+      }
+    } else if (line.startsWith('Lokasi Acara:')) {
+      eventLocation = line.replace('Lokasi Acara:', '').trim()
+    } else {
+      remainingLines.push(line)
+    }
+  }
+
+  return {
+    caption,
+    eventTime,
+    eventLocation: eventLocation || fallbackSummary,
+    body: remainingLines.join('\n').trim(),
+  }
+}
+
 export const Route = createFileRoute('/berita/$slug')({
   loader: async ({ params }) =>
     await getArticleDetailBySlug({ data: params.slug }),
@@ -130,24 +186,39 @@ export const Route = createFileRoute('/berita/$slug')({
 function BeritaDetailPage() {
   const { whatsapp1, article, relatedArticles } = Route.useLoaderData()
 
-  // Susun data artikel yang akan ditampilkan (prioritas: D1 -> richDefaultArticle)
+  const isFromDb = Boolean(article)
   const displayTitle = article?.title || richDefaultArticle.title
   const displayCategory = article?.category || richDefaultArticle.category
   const displayDate = article?.displayDate || richDefaultArticle.displayDate
   const displayLead = article?.summary || richDefaultArticle.leadSummary
   const displayImageUrl = article?.imageUrl || richDefaultArticle.imageUrl
+  const isAgenda = displayCategory.toUpperCase().includes('AGENDA')
 
-  // Pecah konten D1 berdasarkan paragraf jika tersedia
-  const dbContentParagraphs = article?.content
-    ? article.content
-        .split(/\n\s*\n/)
-        .map((p) => p.trim())
-        .filter(Boolean)
-    : []
+  const parsedDb = parseStoredArticleContent(
+    article?.content,
+    article?.summary || '',
+  )
 
-  const hasCustomDbContent = dbContentParagraphs.length > 0
+  const displayCaption = isFromDb
+    ? parsedDb.caption
+    : richDefaultArticle.imageCaption
 
-  // Daftar berita/agenda lainnya (prioritas: D1 -> defaultRelatedCards)
+  const displayTimeLabel = isFromDb
+    ? parsedDb.eventTime || 'Publikasi Resmi Desa'
+    : richDefaultArticle.timeLabel
+
+  const isHtmlBody = /<[a-z][\s\S]*>/i.test(parsedDb.body)
+
+  const dbContentParagraphs =
+    !isHtmlBody && parsedDb.body
+      ? parsedDb.body
+          .split(/\n\s*\n/)
+          .map((p) => p.trim())
+          .filter(Boolean)
+      : []
+
+  const hasCustomDbContent = Boolean(parsedDb.body)
+
   const otherArticles =
     relatedArticles.length > 0 ? relatedArticles : defaultRelatedCards
 
@@ -167,12 +238,12 @@ function BeritaDetailPage() {
           href="#konten-berita"
           className="inline-flex items-center gap-2 bg-[#ea7c1d] hover:bg-[#d66d12] text-white font-sans text-sm font-semibold px-6 py-3 rounded-full shadow-lg transition-all cursor-pointer"
         >
-          <span>Baca Artikel</span>
+          <span>{isAgenda ? 'Lihat Detail Agenda' : 'Baca Artikel'}</span>
           <ChevronDown className="w-4 h-4" />
         </a>
 
         <a
-          href={`https://wa.me/${whatsapp1}?text=Halo%20Desa%20Wisata%20Karang%20Pakuan,%20saya%20ingin%20bertanya%20mengenai%20berita%20${encodeURIComponent(displayTitle)}.`}
+          href={`https://wa.me/${whatsapp1}?text=Halo%20Desa%20Wisata%20Karang%20Pakuan,%20saya%20ingin%20bertanya%20mengenai%20${encodeURIComponent(displayTitle)}.`}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-2 bg-[#16a34a] hover:bg-[#15803d] text-white font-sans text-sm font-semibold px-6 py-3 rounded-full shadow-lg transition-all"
@@ -194,7 +265,7 @@ function BeritaDetailPage() {
         </a>
       </PageHero>
 
-      {/* 2. ARTICLE SECTION */}
+      {/* 2. ARTICLE / AGENDA SECTION */}
       <article
         id="konten-berita"
         className="pt-6 pb-16 bg-[#F8FAFC] scroll-mt-20"
@@ -211,12 +282,18 @@ function BeritaDetailPage() {
             </Link>
 
             <div>
-              <span className="inline-block px-3.5 py-1 rounded-full text-[11px] font-bold tracking-[0.15em] uppercase bg-sky-50 border border-sky-200/80 text-[#0f3456]">
+              <span
+                className={`inline-block px-3.5 py-1 rounded-full text-[11px] font-bold tracking-[0.15em] uppercase border ${
+                  isAgenda
+                    ? 'bg-amber-50 border-amber-200/80 text-[#ea7c1d]'
+                    : 'bg-sky-50 border-sky-200/80 text-[#0f3456]'
+                }`}
+              >
                 {displayCategory}
               </span>
             </div>
 
-            {/* Judul Utama Berita */}
+            {/* Judul Utama */}
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#0f3456] leading-tight tracking-tight">
               {displayTitle}
             </h1>
@@ -235,17 +312,21 @@ function BeritaDetailPage() {
                     <Calendar className="w-3.5 h-3.5 text-slate-400" />
                     <span>{displayDate}</span>
                   </span>
-                  <span className="text-slate-300">•</span>
-                  <span className="inline-flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5 text-slate-400" />
-                    <span>{richDefaultArticle.timeLabel}</span>
-                  </span>
+                  {displayTimeLabel && (
+                    <>
+                      <span className="text-slate-300">•</span>
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5 text-slate-400" />
+                        <span>{displayTimeLabel}</span>
+                      </span>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Gambar Utama Artikel + Caption */}
+          {/* Gambar Utama Artikel + Caption (Dinamis dari Admin) */}
           <figure className="space-y-3">
             <div className="relative aspect-[16/9] w-full rounded-3xl overflow-hidden bg-[#06090e] shadow-md">
               {displayImageUrl ? (
@@ -258,103 +339,157 @@ function BeritaDetailPage() {
                 <div className="w-full h-full bg-gradient-to-br from-[#0d131f] via-[#06090e] to-[#020306]" />
               )}
 
-              {/* Badge Pojok Kanan Bawah Gambar */}
               <div className="absolute bottom-3.5 right-3.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/75 backdrop-blur-xs border border-white/10 text-[11px] font-medium text-slate-200">
                 <Camera className="w-3.5 h-3.5 text-sky-400" />
                 <span>Dokumentasi Pemdes Karang Pakuan</span>
               </div>
             </div>
 
-            <figcaption className="flex items-start gap-2 text-xs text-slate-500 leading-relaxed px-1">
-              <span className="w-2 h-2 rounded-full bg-[#ea7c1d] mt-1.5 shrink-0" />
-              <span>{richDefaultArticle.imageCaption}</span>
-            </figcaption>
+            {displayCaption && (
+              <figcaption className="flex items-start gap-2 text-xs text-slate-500 leading-relaxed px-1">
+                <span className="w-2 h-2 rounded-full bg-[#ea7c1d] mt-1.5 shrink-0" />
+                <span>{displayCaption}</span>
+              </figcaption>
+            )}
           </figure>
 
-          {/* Kotak Lead Summary */}
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs">
-            <p className="text-sm sm:text-base font-medium text-slate-800 leading-relaxed">
-              {displayLead}
-            </p>
-          </div>
+          {/* KONTEN KHUSUS AGENDA DESA (Bertingkat ke Bawah) */}
+          {isFromDb && isAgenda ? (
+            <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-7 shadow-2xs space-y-5">
+              <div className="space-y-3.5 text-sm sm:text-base">
+                <div className="flex flex-col gap-1 pb-3.5 border-b border-slate-200/70">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#ea7c1d]">
+                    <Clock className="w-3.5 h-3.5" />
+                    <span>Waktu Pelaksanaan :</span>
+                  </span>
+                  <p className="font-bold text-[#0f3456]">
+                    {displayDate}
+                    {parsedDb.eventTime ? ` • ${parsedDb.eventTime}` : ''}
+                  </p>
+                </div>
 
-          {/* Isi Utama Artikel */}
-          {hasCustomDbContent ? (
-            <div className="space-y-5 text-sm sm:text-base text-slate-600 leading-relaxed">
-              {dbContentParagraphs.map((paragraph, index) => (
-                <p key={index}>{paragraph}</p>
-              ))}
+                <div className="flex flex-col gap-1 pb-3.5 border-b border-slate-200/70">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#ea7c1d]">
+                    <MapPin className="w-3.5 h-3.5" />
+                    <span>Lokasi Acara :</span>
+                  </span>
+                  <p className="font-bold text-[#0f3456]">
+                    {parsedDb.eventLocation || displayLead}
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#ea7c1d]">
+                    Deskripsi Agenda :
+                  </span>
+                  {isHtmlBody ? (
+                    <div
+                      className="prose prose-slate max-w-none text-sm sm:text-base text-slate-600 leading-relaxed [&_img]:rounded-2xl [&_img]:my-4 [&_img]:max-h-[460px] [&_img]:w-auto [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
+                      dangerouslySetInnerHTML={{ __html: parsedDb.body }}
+                    />
+                  ) : (
+                    <div className="space-y-3 text-sm sm:text-base text-slate-600 leading-relaxed whitespace-pre-line">
+                      {parsedDb.body || displayLead}
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
           ) : (
-            <div className="space-y-8 text-sm sm:text-base text-slate-600 leading-relaxed">
-              <p>{richDefaultArticle.introParagraph}</p>
-
-              {/* Subjudul 1 */}
-              <section className="space-y-3.5">
-                <h2 className="flex items-center gap-3 text-xl sm:text-2xl font-extrabold text-[#0f3456]">
-                  <span className="w-1 h-6 rounded-full bg-[#ea7c1d] shrink-0" />
-                  <span>{richDefaultArticle.subSection1Title}</span>
-                </h2>
-                {richDefaultArticle.subSection1Paragraphs.map((p, idx) => (
-                  <p key={idx}>{p}</p>
-                ))}
-              </section>
-
-              {/* Blockquote Kutipan */}
-              <blockquote className="rounded-2xl bg-sky-50/90 border border-sky-200/80 px-6 py-5">
-                <p className="text-sm sm:text-base font-bold italic text-[#0f3456] leading-relaxed">
-                  {richDefaultArticle.quoteText}
+            <>
+              {/* Kotak Lead Summary untuk Berita */}
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs">
+                <p className="text-sm sm:text-base font-medium text-slate-800 leading-relaxed">
+                  {displayLead}
                 </p>
-              </blockquote>
+              </div>
 
-              {/* Subjudul 2 */}
-              <section className="space-y-3.5">
-                <h2 className="flex items-center gap-3 text-xl sm:text-2xl font-extrabold text-[#0f3456]">
-                  <span className="w-1 h-6 rounded-full bg-[#ea7c1d] shrink-0" />
-                  <span>{richDefaultArticle.subSection2Title}</span>
-                </h2>
-                {richDefaultArticle.subSection2Paragraphs.map((p, idx) => (
-                  <p key={idx}>{p}</p>
-                ))}
-              </section>
+              {/* Isi Utama Artikel Berita */}
+              {hasCustomDbContent ? (
+                isHtmlBody ? (
+                  <div
+                    className="space-y-4 text-sm sm:text-base text-slate-600 leading-relaxed [&_p]:mb-4 [&_h2]:text-xl [&_h2]:font-extrabold [&_h2]:text-[#0f3456] [&_h2]:mt-6 [&_h2]:mb-2 [&_h3]:text-lg [&_h3]:font-bold [&_h3]:text-[#0f3456] [&_h3]:mt-5 [&_h3]:mb-2 [&_strong]:font-bold [&_b]:font-bold [&_em]:italic [&_i]:italic [&_u]:underline [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-1.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:space-y-1.5 [&_img]:rounded-2xl [&_img]:my-5 [&_img]:max-h-[480px] [&_img]:w-full [&_img]:object-cover [&_img]:shadow-sm"
+                    dangerouslySetInnerHTML={{ __html: parsedDb.body }}
+                  />
+                ) : (
+                  <div className="space-y-5 text-sm sm:text-base text-slate-600 leading-relaxed">
+                    {dbContentParagraphs.map((paragraph, index) => (
+                      <p key={index}>{paragraph}</p>
+                    ))}
+                  </div>
+                )
+              ) : (
+                <div className="space-y-8 text-sm sm:text-base text-slate-600 leading-relaxed">
+                  <p>{richDefaultArticle.introParagraph}</p>
 
-              {/* Subjudul 3: Tiga Komitmen Utama */}
-              <section className="space-y-4">
-                <h2 className="flex items-center gap-3 text-xl sm:text-2xl font-extrabold text-[#0f3456]">
-                  <span className="w-1 h-6 rounded-full bg-[#ea7c1d] shrink-0" />
-                  <span>{richDefaultArticle.commitmentsTitle}</span>
-                </h2>
-                <p>{richDefaultArticle.commitmentsIntro}</p>
+                  {/* Subjudul 1 */}
+                  <section className="space-y-3.5">
+                    <h2 className="flex items-center gap-3 text-xl sm:text-2xl font-extrabold text-[#0f3456]">
+                      <span className="w-1 h-6 rounded-full bg-[#ea7c1d] shrink-0" />
+                      <span>{richDefaultArticle.subSection1Title}</span>
+                    </h2>
+                    {richDefaultArticle.subSection1Paragraphs.map((p, idx) => (
+                      <p key={idx}>{p}</p>
+                    ))}
+                  </section>
 
-                <div className="space-y-3 pt-1">
-                  {richDefaultArticle.commitments.map((item) => (
-                    <div
-                      key={item.number}
-                      className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-2xs space-y-1.5"
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <span className="w-6 h-6 rounded-full bg-sky-100 text-[#0f3456] text-xs font-extrabold flex items-center justify-center shrink-0">
-                          {item.number}
-                        </span>
-                        <h3 className="text-sm sm:text-base font-bold text-[#0f3456]">
-                          {item.number}. {item.title}
-                        </h3>
-                      </div>
-                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed pl-8.5">
-                        {item.description}
-                      </p>
+                  {/* Blockquote Kutipan */}
+                  <blockquote className="rounded-2xl bg-sky-50/90 border border-sky-200/80 px-6 py-5">
+                    <p className="text-sm sm:text-base font-bold italic text-[#0f3456] leading-relaxed">
+                      {richDefaultArticle.quoteText}
+                    </p>
+                  </blockquote>
+
+                  {/* Subjudul 2 */}
+                  <section className="space-y-3.5">
+                    <h2 className="flex items-center gap-3 text-xl sm:text-2xl font-extrabold text-[#0f3456]">
+                      <span className="w-1 h-6 rounded-full bg-[#ea7c1d] shrink-0" />
+                      <span>{richDefaultArticle.subSection2Title}</span>
+                    </h2>
+                    {richDefaultArticle.subSection2Paragraphs.map((p, idx) => (
+                      <p key={idx}>{p}</p>
+                    ))}
+                  </section>
+
+                  {/* Subjudul 3: Tiga Komitmen Utama */}
+                  <section className="space-y-4">
+                    <h2 className="flex items-center gap-3 text-xl sm:text-2xl font-extrabold text-[#0f3456]">
+                      <span className="w-1 h-6 rounded-full bg-[#ea7c1d] shrink-0" />
+                      <span>{richDefaultArticle.commitmentsTitle}</span>
+                    </h2>
+                    <p>{richDefaultArticle.commitmentsIntro}</p>
+
+                    <div className="space-y-3 pt-1">
+                      {richDefaultArticle.commitments.map((item) => (
+                        <div
+                          key={item.number}
+                          className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-2xs space-y-1.5"
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <span className="w-6 h-6 rounded-full bg-sky-100 text-[#0f3456] text-xs font-extrabold flex items-center justify-center shrink-0">
+                              {item.number}
+                            </span>
+                            <h3 className="text-sm sm:text-base font-bold text-[#0f3456]">
+                              {item.number}. {item.title}
+                            </h3>
+                          </div>
+                          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed pl-8.5">
+                            {item.description}
+                          </p>
+                        </div>
+                      ))}
                     </div>
-                  ))}
+                  </section>
                 </div>
-              </section>
-            </div>
+              )}
+            </>
           )}
 
-          {/* Bagian Bawah: Agenda / Berita Lainnya */}
+          {/* Bagian Bawah: Berita & Agenda Lainnya */}
           <div className="pt-8 border-t border-slate-200/80 space-y-6">
             <h2 className="flex items-center gap-3 text-xl sm:text-2xl font-extrabold text-[#0f3456]">
               <span className="w-1 h-6 rounded-full bg-[#ea7c1d] shrink-0" />
-              <span>Agenda Lainnya</span>
+              <span>Berita &amp; Agenda Lainnya</span>
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">

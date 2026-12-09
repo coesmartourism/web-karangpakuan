@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 import {
   Lock,
@@ -17,6 +17,13 @@ import {
   ExternalLink,
   Star,
   Calendar,
+  Bold,
+  Italic,
+  Underline,
+  List,
+  ListOrdered,
+  Heading2,
+  ImagePlus,
 } from 'lucide-react'
 import {
   getAdminDashboardData,
@@ -38,6 +45,7 @@ import {
   deleteNewsArticle,
   deleteUploadedMedia,
 } from '@/queries/admin'
+import { parseStoredArticleContent } from '@/routes/berita.$slug'
 
 type AdminTab =
   | 'profil'
@@ -49,10 +57,232 @@ type AdminTab =
 
 type ArticleCategoryType = 'BERITA DESA' | 'AGENDA DESA'
 
+const MONTHS_ID_SHORT = [
+  'JAN',
+  'FEB',
+  'MAR',
+  'APR',
+  'MEI',
+  'JUN',
+  'JUL',
+  'AGU',
+  'SEP',
+  'OKT',
+  'NOV',
+  'DES',
+]
+
+function formatIsoDateToDisplay(isoDate: string): string {
+  if (!isoDate) return ''
+  const [y, m, d] = isoDate.split('-')
+  if (!y || !m || !d) return isoDate
+  const monthIdx = Math.max(0, Math.min(11, Number(m) - 1))
+  return `${d.padStart(2, '0')} ${MONTHS_ID_SHORT[monthIdx]} ${y}`
+}
+
+function parseDisplayDateToIso(displayDate: string): string {
+  if (!displayDate) return new Date().toISOString().slice(0, 10)
+  if (/^\d{4}-\d{2}-\d{2}$/.test(displayDate.trim())) {
+    return displayDate.trim()
+  }
+  const parts = displayDate.trim().toUpperCase().split(/\s+/)
+  if (parts.length >= 3) {
+    const day = parts[0].padStart(2, '0')
+    const monthIdx = MONTHS_ID_SHORT.indexOf(parts[1].slice(0, 3))
+    const year = parts[2]
+    if (monthIdx !== -1 && /^\d{4}$/.test(year)) {
+      const month = String(monthIdx + 1).padStart(2, '0')
+      return `${year}-${month}-${day}`
+    }
+  }
+  return new Date().toISOString().slice(0, 10)
+}
+
+function formatTime24To12AmPm(time24: string): string {
+  if (!time24 || !time24.includes(':')) return time24
+  const [hStr, mStr] = time24.split(':')
+  const h = Number(hStr)
+  if (Number.isNaN(h)) return time24
+  const period = h >= 12 ? 'PM' : 'AM'
+  const hour12 = h % 12 === 0 ? 12 : h % 12
+  return `${String(hour12).padStart(2, '0')}:${mStr} ${period}`
+}
+
+function parseTimeRangeToInputs(rawTime: string): {
+  start: string
+  end: string
+} {
+  const matches = rawTime.match(/(\d{1,2})[:.](\d{2})\s*(AM|PM)?/gi)
+  if (!matches || matches.length === 0) {
+    return { start: '08:00', end: '' }
+  }
+
+  const to24 = (token: string): string => {
+    const m = token.match(/(\d{1,2})[:.](\d{2})\s*(AM|PM)?/i)
+    if (!m) return '08:00'
+    let h = Number(m[1])
+    const min = m[2]
+    const ampm = (m[3] || '').toUpperCase()
+    if (ampm === 'PM' && h < 12) h += 12
+    if (ampm === 'AM' && h === 12) h = 0
+    return `${String(h).padStart(2, '0')}:${min}`
+  }
+
+  return {
+    start: to24(matches[0]),
+    end: matches[1] ? to24(matches[1]) : '',
+  }
+}
+
 export const Route = createFileRoute('/admin')({
   loader: async () => await getAdminDashboardData(),
   component: AdminDashboardPage,
 })
+
+function RichArticleEditor({
+  value,
+  onChange,
+}: {
+  value: string
+  onChange: (html: string) => void
+}) {
+  const editorRef = useRef<HTMLDivElement>(null)
+  const [insertingImg, setInsertingImg] = useState(false)
+
+  useEffect(() => {
+    if (editorRef.current && editorRef.current.innerHTML !== value) {
+      editorRef.current.innerHTML = value || ''
+    }
+  }, [value])
+
+  const execFormat = (command: string, commandValue?: string) => {
+    editorRef.current?.focus()
+    document.execCommand(command, false, commandValue)
+    if (editorRef.current) {
+      onChange(editorRef.current.innerHTML)
+    }
+  }
+
+  const handleInsertImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    setInsertingImg(true)
+    try {
+      const formData = new FormData()
+      formData.append('file', file)
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      })
+      const json = (await res.json()) as { url?: string; error?: string }
+      if (res.ok && json.url) {
+        editorRef.current?.focus()
+        const imgHtml = `<p><img src="${json.url}" alt="Dokumentasi Artikel" style="max-width:100%;border-radius:12px;margin:12px 0;" /></p><p><br></p>`
+        document.execCommand('insertHTML', false, imgHtml)
+        if (editorRef.current) {
+          onChange(editorRef.current.innerHTML)
+        }
+      } else {
+        alert(json.error || 'Gagal menyisipkan gambar')
+      }
+    } catch {
+      alert('Terjadi kesalahan saat mengunggah gambar ke artikel')
+    } finally {
+      setInsertingImg(false)
+      e.target.value = ''
+    }
+  }
+
+  return (
+    <div className="rounded-xl border border-slate-300 overflow-hidden bg-white focus-within:border-[#0f3456]">
+      {/* Toolbar Ala Word */}
+      <div className="flex flex-wrap items-center gap-1 px-2.5 py-2 bg-slate-50 border-b border-slate-200">
+        <button
+          type="button"
+          title="Tebal (Bold)"
+          onClick={() => execFormat('bold')}
+          className="p-1.5 rounded-lg hover:bg-slate-200/80 text-slate-700 cursor-pointer"
+        >
+          <Bold className="w-3.5 h-3.5" />
+        </button>
+
+        <button
+          type="button"
+          title="Miring (Italic)"
+          onClick={() => execFormat('italic')}
+          className="p-1.5 rounded-lg hover:bg-slate-200/80 text-slate-700 cursor-pointer"
+        >
+          <Italic className="w-3.5 h-3.5" />
+        </button>
+
+        <button
+          type="button"
+          title="Garis Bawah (Underline)"
+          onClick={() => execFormat('underline')}
+          className="p-1.5 rounded-lg hover:bg-slate-200/80 text-slate-700 cursor-pointer"
+        >
+          <Underline className="w-3.5 h-3.5" />
+        </button>
+
+        <span className="h-4 w-px bg-slate-300 mx-1" />
+
+        <button
+          type="button"
+          title="Subjudul"
+          onClick={() => execFormat('formatBlock', 'H2')}
+          className="p-1.5 rounded-lg hover:bg-slate-200/80 text-slate-700 cursor-pointer"
+        >
+          <Heading2 className="w-3.5 h-3.5" />
+        </button>
+
+        <button
+          type="button"
+          title="Daftar Poin (Bullet)"
+          onClick={() => execFormat('insertUnorderedList')}
+          className="p-1.5 rounded-lg hover:bg-slate-200/80 text-slate-700 cursor-pointer"
+        >
+          <List className="w-3.5 h-3.5" />
+        </button>
+
+        <button
+          type="button"
+          title="Daftar Bernomor"
+          onClick={() => execFormat('insertOrderedList')}
+          className="p-1.5 rounded-lg hover:bg-slate-200/80 text-slate-700 cursor-pointer"
+        >
+          <ListOrdered className="w-3.5 h-3.5" />
+        </button>
+
+        <span className="h-4 w-px bg-slate-300 mx-1" />
+
+        <label
+          title="Sisipkan Gambar ke Isi Artikel"
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-100/80 hover:bg-sky-200/80 text-[#0f3456] text-[11px] font-bold cursor-pointer transition-colors"
+        >
+          <ImagePlus className="w-3.5 h-3.5" />
+          <span>{insertingImg ? 'Mengunggah...' : 'Sisipkan Gambar'}</span>
+          <input
+            type="file"
+            accept="image/*"
+            onChange={handleInsertImage}
+            disabled={insertingImg}
+            className="hidden"
+          />
+        </label>
+      </div>
+
+      {/* Area Tulis Artikel */}
+      <div
+        ref={editorRef}
+        contentEditable
+        onInput={(e) => onChange(e.currentTarget.innerHTML)}
+        data-placeholder="Tulis isi lengkap berita di sini... Blok teks lalu klik B / I / U untuk menebalkan atau memiringkan."
+        className="min-h-[190px] max-h-[380px] overflow-y-auto px-3.5 py-2.5 text-xs text-slate-800 leading-relaxed focus:outline-none empty:before:content-[attr(data-placeholder)] empty:before:text-slate-400 [&_h2]:text-base [&_h2]:font-extrabold [&_h2]:text-[#0f3456] [&_h2]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_img]:rounded-xl [&_img]:my-2"
+      />
+    </div>
+  )
+}
 
 function ImageUploaderField({
   label,
@@ -157,7 +387,7 @@ function AdminDashboardPage() {
   const data = Route.useLoaderData()
   const router = useRouter()
 
-  // ==================== SEMUA HOOKS DI PALING ATAS (FIX RULES OF HOOKS) ====================
+  // ==================== SEMUA HOOKS DI PALING ATAS ====================
   const [password, setPassword] = useState('')
   const [loginError, setLoginError] = useState('')
   const [loggingIn, setLoggingIn] = useState(false)
@@ -166,7 +396,7 @@ function AdminDashboardPage() {
   const [toast, setToast] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
-  // 1. Profil (Beranda + Gambar & Keterangan Halaman /profil)
+  // 1. Profil
   const [profilForm, setProfilForm] = useState({
     id: data.profil?.id,
     title: data.profil?.title || 'Profil Karang Pakuan',
@@ -197,7 +427,7 @@ function AdminDashboardPage() {
     })
   }, [data.profil, data.profilPageText])
 
-  // 1b. Visi Desa (/profil)
+  // 1b. Visi Desa
   const [visiForm, setVisiForm] = useState({
     id: data.vision?.id,
     period: data.vision?.period || 'Periode 2019–2024',
@@ -218,7 +448,7 @@ function AdminDashboardPage() {
     })
   }, [data.vision])
 
-  // 1c. Misi Desa (/profil)
+  // 1c. Misi Desa
   const emptyMisiForm = {
     id: undefined as number | undefined,
     sortOrder: (data.missions?.length || 0) + 1,
@@ -227,7 +457,7 @@ function AdminDashboardPage() {
   }
   const [misiForm, setMisiForm] = useState(emptyMisiForm)
 
-  // 2. Destinasi (/destinasi & Beranda)
+  // 2. Destinasi
   const defaultActivitiesList = [
     {
       icon: 'alam' as const,
@@ -322,15 +552,18 @@ function AdminDashboardPage() {
   const [produkForm, setProdukForm] = useState(emptyProdukForm)
 
   // 6. Berita & Agenda
+  const todayIso = new Date().toISOString().slice(0, 10)
   const emptyBeritaForm = {
     id: undefined as number | undefined,
     category: 'BERITA DESA' as ArticleCategoryType,
     title: '',
     slug: '',
-    displayDate: '01 DES 2026',
+    dateIso: todayIso,
     summary: '',
     content: '',
-    eventTime: '08.00 – 16.00 WIB',
+    imageCaption: '',
+    eventStartTime: '08:00',
+    eventEndTime: '16:00',
     eventLocation: 'Kawasan Basisir Muda Demang (BMD)',
     eventDescription: '',
     imageUrl: '',
@@ -548,29 +781,58 @@ function AdminDashboardPage() {
                 setSaving(true)
 
                 const isAgenda = beritaForm.category === 'AGENDA DESA'
-                const payload = isAgenda
-                  ? {
+                const formattedDate = formatIsoDateToDisplay(beritaForm.dateIso)
+                const cleanCaption = beritaForm.imageCaption.trim()
+
+                if (isAgenda) {
+                  const startFormatted = formatTime24To12AmPm(
+                    beritaForm.eventStartTime,
+                  )
+                  const endFormatted = beritaForm.eventEndTime
+                    ? formatTime24To12AmPm(beritaForm.eventEndTime)
+                    : ''
+                  const combinedTime = endFormatted
+                    ? `${startFormatted} – ${endFormatted}`
+                    : startFormatted
+
+                  const headerLines: string[] = []
+                  if (cleanCaption) {
+                    headerLines.push(`Caption Foto: ${cleanCaption}`)
+                  }
+                  headerLines.push(`Waktu Pelaksanaan: ${combinedTime}`)
+                  headerLines.push(`Lokasi Acara: ${beritaForm.eventLocation}`)
+
+                  await saveNewsArticle({
+                    data: {
                       id: beritaForm.id,
                       title: beritaForm.title,
                       slug: beritaForm.slug,
                       category: 'AGENDA DESA',
-                      displayDate: beritaForm.displayDate,
+                      displayDate: formattedDate,
                       summary: beritaForm.eventLocation,
-                      content: `Waktu Pelaksanaan: ${beritaForm.eventTime}\nLokasi Acara: ${beritaForm.eventLocation}\n\n${beritaForm.eventDescription}`,
+                      content: `${headerLines.join('\n')}\n\n${beritaForm.eventDescription}`,
                       imageUrl: beritaForm.imageUrl,
-                    }
-                  : {
+                    },
+                  })
+                } else {
+                  const finalContent = cleanCaption
+                    ? `Caption Foto: ${cleanCaption}\n\n${beritaForm.content}`
+                    : beritaForm.content
+
+                  await saveNewsArticle({
+                    data: {
                       id: beritaForm.id,
                       title: beritaForm.title,
                       slug: beritaForm.slug,
                       category: 'BERITA DESA',
-                      displayDate: beritaForm.displayDate,
+                      displayDate: formattedDate,
                       summary: beritaForm.summary,
-                      content: beritaForm.content,
+                      content: finalContent,
                       imageUrl: beritaForm.imageUrl,
-                    }
+                    },
+                  })
+                }
 
-                await saveNewsArticle({ data: payload })
                 setBeritaForm(emptyBeritaForm)
                 setSaving(false)
                 notify(
@@ -580,7 +842,7 @@ function AdminDashboardPage() {
                 )
                 await router.invalidate()
               }}
-              className="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-6 space-y-4 self-start"
+              className="lg:col-span-6 bg-white rounded-3xl border border-slate-200 p-6 space-y-4 self-start"
             >
               <div>
                 <h2 className="text-lg font-extrabold text-[#0f3456]">
@@ -651,19 +913,20 @@ function AdminDashboardPage() {
 
                   <div className="space-y-1">
                     <label className="text-xs font-bold text-slate-700">
-                      Tanggal Publikasi
+                      Tanggal Publikasi (Pilih Kalender)
                     </label>
                     <input
+                      type="date"
                       required
-                      value={beritaForm.displayDate}
+                      value={beritaForm.dateIso}
+                      onClick={(e) => e.currentTarget.showPicker?.()}
                       onChange={(e) =>
                         setBeritaForm({
                           ...beritaForm,
-                          displayDate: e.target.value,
+                          dateIso: e.target.value,
                         })
                       }
-                      placeholder="01 DES 2026"
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs cursor-pointer"
                     />
                   </div>
 
@@ -688,21 +951,16 @@ function AdminDashboardPage() {
 
                   <div className="space-y-1">
                     <label className="text-xs font-bold text-slate-700">
-                      Isi Artikel Berita Lengkap (pisahkan paragraf dengan Enter
-                      2x)
+                      Isi Artikel Berita Lengkap
                     </label>
-                    <textarea
-                      required
-                      rows={6}
+                    <RichArticleEditor
                       value={beritaForm.content}
-                      onChange={(e) =>
+                      onChange={(html) =>
                         setBeritaForm({
                           ...beritaForm,
-                          content: e.target.value,
+                          content: html,
                         })
                       }
-                      placeholder="Tulis isi lengkap berita desa di sini..."
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
                     />
                   </div>
 
@@ -713,6 +971,23 @@ function AdminDashboardPage() {
                       setBeritaForm({ ...beritaForm, imageUrl: url })
                     }
                   />
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700">
+                      Keterangan Foto / Caption (Opsional — tampil di bawah foto)
+                    </label>
+                    <input
+                      value={beritaForm.imageCaption}
+                      onChange={(e) =>
+                        setBeritaForm({
+                          ...beritaForm,
+                          imageCaption: e.target.value,
+                        })
+                      }
+                      placeholder="Contoh: Suasana kunjungan wisatawan di pesisir Waduk Jatigede..."
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                    />
+                  </div>
                 </>
               ) : (
                 <>
@@ -731,39 +1006,60 @@ function AdminDashboardPage() {
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="space-y-1">
                       <label className="text-xs font-bold text-slate-700">
                         Tanggal Pelaksanaan
                       </label>
                       <input
+                        type="date"
                         required
-                        value={beritaForm.displayDate}
+                        value={beritaForm.dateIso}
+                        onClick={(e) => e.currentTarget.showPicker?.()}
                         onChange={(e) =>
                           setBeritaForm({
                             ...beritaForm,
-                            displayDate: e.target.value,
+                            dateIso: e.target.value,
                           })
                         }
-                        placeholder="25 DES 2026"
-                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs cursor-pointer"
                       />
                     </div>
+
                     <div className="space-y-1">
                       <label className="text-xs font-bold text-slate-700">
-                        Waktu / Jam Acara
+                        Jam Mulai (AM/PM)
                       </label>
                       <input
+                        type="time"
                         required
-                        value={beritaForm.eventTime}
+                        value={beritaForm.eventStartTime}
+                        onClick={(e) => e.currentTarget.showPicker?.()}
                         onChange={(e) =>
                           setBeritaForm({
                             ...beritaForm,
-                            eventTime: e.target.value,
+                            eventStartTime: e.target.value,
                           })
                         }
-                        placeholder="08.00 – 16.00 WIB"
-                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs cursor-pointer"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">
+                        Jam Selesai (Opsional)
+                      </label>
+                      <input
+                        type="time"
+                        value={beritaForm.eventEndTime}
+                        onClick={(e) => e.currentTarget.showPicker?.()}
+                        onChange={(e) =>
+                          setBeritaForm({
+                            ...beritaForm,
+                            eventEndTime: e.target.value,
+                          })
+                        }
+                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs cursor-pointer"
                       />
                     </div>
                   </div>
@@ -812,6 +1108,23 @@ function AdminDashboardPage() {
                       setBeritaForm({ ...beritaForm, imageUrl: url })
                     }
                   />
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700">
+                      Keterangan Poster / Caption (Opsional)
+                    </label>
+                    <input
+                      value={beritaForm.imageCaption}
+                      onChange={(e) =>
+                        setBeritaForm({
+                          ...beritaForm,
+                          imageCaption: e.target.value,
+                        })
+                      }
+                      placeholder="Kosongkan jika tidak perlu keterangan di bawah poster..."
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                    />
+                  </div>
                 </>
               )}
 
@@ -844,7 +1157,7 @@ function AdminDashboardPage() {
               </div>
             </form>
 
-            <div className="lg:col-span-7 space-y-3">
+            <div className="lg:col-span-6 space-y-3">
               {data.articles.length === 0 ? (
                 <div className="bg-white rounded-3xl border border-slate-200 p-8 text-center text-xs text-slate-500">
                   Belum ada data di tabel <code>berita</code> D1. Tambahkan
@@ -888,36 +1201,31 @@ function AdminDashboardPage() {
                           type="button"
                           title="Edit"
                           onClick={() => {
-                            if (isAgenda) {
-                              const lines = (item.content || '').split('\n')
-                              const timeLine = lines.find((l) =>
-                                l.startsWith('Waktu Pelaksanaan:'),
-                              )
-                              const parsedTime = timeLine
-                                ? timeLine
-                                    .replace('Waktu Pelaksanaan:', '')
-                                    .trim()
-                                : '08.00 – 16.00 WIB'
-                              const cleanDesc = lines
-                                .filter(
-                                  (l) =>
-                                    !l.startsWith('Waktu Pelaksanaan:') &&
-                                    !l.startsWith('Lokasi Acara:'),
-                                )
-                                .join('\n')
-                                .trim()
+                            const parsed = parseStoredArticleContent(
+                              item.content,
+                              item.summary,
+                            )
+                            const dateIso = parseDisplayDateToIso(
+                              item.displayDate,
+                            )
 
+                            if (isAgenda) {
+                              const times = parseTimeRangeToInputs(
+                                parsed.eventTime,
+                              )
                               setBeritaForm({
                                 id: item.id,
                                 category: 'AGENDA DESA',
                                 title: item.title,
                                 slug: item.slug,
-                                displayDate: item.displayDate,
+                                dateIso,
                                 summary: '',
                                 content: '',
-                                eventTime: parsedTime,
-                                eventLocation: item.summary,
-                                eventDescription: cleanDesc || item.content,
+                                imageCaption: parsed.caption,
+                                eventStartTime: times.start,
+                                eventEndTime: times.end,
+                                eventLocation: parsed.eventLocation,
+                                eventDescription: parsed.body,
                                 imageUrl: item.imageUrl || '',
                               })
                             } else {
@@ -926,10 +1234,12 @@ function AdminDashboardPage() {
                                 category: 'BERITA DESA',
                                 title: item.title,
                                 slug: item.slug,
-                                displayDate: item.displayDate,
+                                dateIso,
                                 summary: item.summary,
-                                content: item.content,
-                                eventTime: '08.00 – 16.00 WIB',
+                                content: parsed.body,
+                                imageCaption: parsed.caption,
+                                eventStartTime: '08:00',
+                                eventEndTime: '16:00',
                                 eventLocation:
                                   'Kawasan Basisir Muda Demang (BMD)',
                                 eventDescription: '',

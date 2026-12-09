@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import { PageHero } from '@/components/PageHero'
 import { getInformasiPageData } from '@/queries/informasi'
+import { parseStoredArticleContent } from '@/routes/berita.$slug'
 
 export interface BeritaCardItem {
   id: number
@@ -61,7 +62,6 @@ export const Route = createFileRoute('/informasi-kontak')({
 function InformasiKontakPage() {
   const { whatsapp1, articles } = Route.useLoaderData()
 
-  // Gunakan data asli dari D1 (kosong jika belum ada berita/agenda)
   const sourceArticles: BeritaCardItem[] = articles
 
   // State Pagination Berita & Agenda Terbaru
@@ -82,16 +82,17 @@ function InformasiKontakPage() {
 
   const agendaItems: AgendaCardItem[] = dbAgendas.slice(0, 3).map((item) => {
     const parts = item.displayDate.trim().split(/\s+/)
+    const parsed = parseStoredArticleContent(item.content, item.summary)
     return {
       id: item.id,
       slug: item.slug,
       day: parts[0] || '01',
       month: (parts[1] || 'JAN').slice(0, 3).toUpperCase(),
       title: item.title,
-      location: item.summary || 'Desa Wisata Karang Pakuan',
+      location: parsed.eventLocation || item.summary || 'Desa Wisata Karang Pakuan',
       fullDate: item.displayDate,
-      time: '08.00 – 16.00 WIB',
-      description: item.content || item.summary,
+      time: parsed.eventTime || '08.00 – 16.00 WIB',
+      description: parsed.body || item.summary,
     }
   })
 
@@ -180,7 +181,6 @@ function InformasiKontakPage() {
         className="pt-8 pb-8 bg-[#F8FAFC] scroll-mt-20"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-          {/* Header Section */}
           <div className="space-y-2.5 max-w-2xl">
             <span className="inline-block px-3.5 py-1 rounded-full text-[11px] font-bold tracking-[0.16em] uppercase bg-sky-50 border border-sky-200/80 text-[#0f3456]">
               INFORMASI TERKINI
@@ -356,12 +356,11 @@ function InformasiKontakPage() {
                   {agendaItems.map((agenda) => (
                     <Link
                       key={agenda.id}
-                      to="/agenda/$slug"
+                      to="/berita/$slug"
                       params={{ slug: agenda.slug }}
                       className="group flex items-center justify-between gap-4 rounded-2xl border border-slate-200/80 bg-slate-50/60 hover:bg-white hover:border-sky-200 hover:shadow-xs p-3.5 transition-all"
                     >
                       <div className="flex items-center gap-4 min-w-0">
-                        {/* Kotak Tanggal */}
                         <div className="w-12 h-12 rounded-xl bg-sky-50/90 border border-sky-200/80 flex flex-col items-center justify-center shrink-0">
                           <span className="text-sm font-extrabold text-[#0f3456] leading-none">
                             {agenda.day}
@@ -376,7 +375,7 @@ function InformasiKontakPage() {
                             {agenda.title}
                           </h3>
                           <p className="text-xs text-slate-500 mt-0.5 truncate">
-                            {agenda.location}
+                            {agenda.location} • {agenda.time}
                           </p>
                         </div>
                       </div>
