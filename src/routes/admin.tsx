@@ -24,6 +24,7 @@ import {
   ListOrdered,
   Heading2,
   ImagePlus,
+  Share2,
 } from 'lucide-react'
 import {
   getAdminDashboardData,
@@ -43,6 +44,8 @@ import {
   deleteLocalProduct,
   saveNewsArticle,
   deleteNewsArticle,
+  saveSocialFeed,
+  deleteSocialFeed,
   deleteUploadedMedia,
 } from '@/queries/admin'
 import { parseStoredArticleContent } from '@/routes/berita.$slug'
@@ -54,6 +57,7 @@ type AdminTab =
   | 'paket'
   | 'produk'
   | 'berita'
+  | 'sosmed'
 
 type ArticleCategoryType = 'BERITA DESA' | 'AGENDA DESA'
 
@@ -196,7 +200,6 @@ function RichArticleEditor({
 
   return (
     <div className="rounded-xl border border-slate-300 overflow-hidden bg-white focus-within:border-[#0f3456]">
-      {/* Toolbar Ala Word */}
       <div className="flex flex-wrap items-center gap-1 px-2.5 py-2 bg-slate-50 border-b border-slate-200">
         <button
           type="button"
@@ -272,7 +275,6 @@ function RichArticleEditor({
         </label>
       </div>
 
-      {/* Area Tulis Artikel */}
       <div
         ref={editorRef}
         contentEditable
@@ -387,7 +389,6 @@ function AdminDashboardPage() {
   const data = Route.useLoaderData()
   const router = useRouter()
 
-  // ==================== SEMUA HOOKS DI PALING ATAS ====================
   const [password, setPassword] = useState('')
   const [loginError, setLoginError] = useState('')
   const [loggingIn, setLoggingIn] = useState(false)
@@ -407,7 +408,7 @@ function AdminDashboardPage() {
     pokdarwisImage: data.profil?.pokdarwisImage || '',
     whatsapp1: data.profil?.whatsapp1 || '6281318375641',
     whatsapp2: data.profil?.whatsapp2 || '',
-    instagramHandle: data.profil?.instagramHandle || '@basisirmudademang',
+    instagramHandle: data.profil?.instagramHandle || '@pokdarwis_tembong_agung',
     profilPageText: data.profilPageText,
   })
 
@@ -422,7 +423,7 @@ function AdminDashboardPage() {
       pokdarwisImage: data.profil?.pokdarwisImage || '',
       whatsapp1: data.profil?.whatsapp1 || '6281318375641',
       whatsapp2: data.profil?.whatsapp2 || '',
-      instagramHandle: data.profil?.instagramHandle || '@basisirmudademang',
+      instagramHandle: data.profil?.instagramHandle || '@pokdarwis_tembong_agung',
       profilPageText: data.profilPageText,
     })
   }, [data.profil, data.profilPageText])
@@ -570,6 +571,19 @@ function AdminDashboardPage() {
   }
   const [beritaForm, setBeritaForm] = useState(emptyBeritaForm)
 
+  // 7. Konten Sosial Media (Instagram & TikTok)
+  const emptySosmedForm = {
+    id: undefined as number | undefined,
+    platform: 'instagram' as 'instagram' | 'tiktok',
+    postUrl: '',
+    thumbnailUrl: '',
+    captionOrTitle: '',
+    viewsCount: '12,4 rb',
+    isCarousel: 1,
+    sortOrder: 1,
+  }
+  const [sosmedForm, setSosmedForm] = useState(emptySosmedForm)
+
   const notify = (msg: string) => {
     setToast(msg)
     setTimeout(() => setToast(null), 3000)
@@ -652,6 +666,13 @@ function AdminDashboardPage() {
     (p) => p.isFeatured === 1,
   ).length
 
+  const igFeeds = (data.socialFeeds || []).filter(
+    (s) => s.platform === 'instagram',
+  )
+  const tiktokFeeds = (data.socialFeeds || []).filter(
+    (s) => s.platform === 'tiktok',
+  )
+
   const tabs: {
     id: AdminTab
     label: string
@@ -663,6 +684,12 @@ function AdminDashboardPage() {
       label: 'Berita & Agenda',
       icon: <Newspaper className="w-4 h-4" />,
       count: data.articles.length,
+    },
+    {
+      id: 'sosmed',
+      label: 'Konten Sosmed',
+      icon: <Share2 className="w-4 h-4" />,
+      count: (data.socialFeeds || []).length,
     },
     {
       id: 'destinasi',
@@ -771,6 +798,411 @@ function AdminDashboardPage() {
             </button>
           ))}
         </div>
+
+        {/* ==================== TAB: KONTEN SOSMED (IG & TIKTOK) ==================== */}
+        {activeTab === 'sosmed' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault()
+                setSaving(true)
+                await saveSocialFeed({ data: sosmedForm })
+                setSosmedForm({
+                  ...emptySosmedForm,
+                  platform: sosmedForm.platform,
+                })
+                setSaving(false)
+                notify(
+                  sosmedForm.id
+                    ? 'Konten media sosial berhasil diperbarui!'
+                    : 'Konten media sosial berhasil ditambahkan ke Beranda!',
+                )
+                await router.invalidate()
+              }}
+              className="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-6 space-y-4 self-start"
+            >
+              <div>
+                <h2 className="text-lg font-extrabold text-[#0f3456]">
+                  {sosmedForm.id
+                    ? 'Edit Konten Media Sosial'
+                    : 'Tambah Konten Pilihan IG / TikTok'}
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Cukup tempel (paste) link postingan Instagram atau video
+                  TikTok pilihan untuk ditampilkan di Beranda.
+                </p>
+              </div>
+
+              {/* Pemilih Platform */}
+              <div className="grid grid-cols-2 gap-2.5 p-1.5 rounded-2xl bg-slate-100 border border-slate-200/80">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSosmedForm({
+                      ...sosmedForm,
+                      platform: 'instagram',
+                    })
+                  }
+                  className={`inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    sosmedForm.platform === 'instagram'
+                      ? 'bg-gradient-to-r from-amber-500 via-pink-500 to-purple-600 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <span>Instagram (Maks. 6)</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSosmedForm({
+                      ...sosmedForm,
+                      platform: 'tiktok',
+                    })
+                  }
+                  className={`inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    sosmedForm.platform === 'tiktok'
+                      ? 'bg-slate-950 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <span>TikTok (Maks. 3)</span>
+                </button>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">
+                  {sosmedForm.platform === 'instagram'
+                    ? 'Link Postingan / Reels Instagram'
+                    : 'Link Video TikTok'}
+                </label>
+                <input
+                  type="url"
+                  required
+                  value={sosmedForm.postUrl}
+                  onChange={(e) =>
+                    setSosmedForm({ ...sosmedForm, postUrl: e.target.value })
+                  }
+                  placeholder={
+                    sosmedForm.platform === 'instagram'
+                      ? 'https://www.instagram.com/p/XXXXXXX/ atau /reel/XXXXXXX/'
+                      : 'https://www.tiktok.com/@desa_karangpakuan/video/7400000000000'
+                  }
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                />
+                <p className="text-[11px] text-slate-400">
+                  Gunakan URL langsung ke postingan/video (bukan URL profil) agar
+                  embed dapat diputar otomatis.
+                </p>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">
+                  Judul Singkat / Caption
+                </label>
+                <input
+                  required
+                  value={sosmedForm.captionOrTitle}
+                  onChange={(e) =>
+                    setSosmedForm({
+                      ...sosmedForm,
+                      captionOrTitle: e.target.value,
+                    })
+                  }
+                  placeholder={
+                    sosmedForm.platform === 'instagram'
+                      ? 'Contoh: Suasana Sore di Basisir Muda Demang'
+                      : 'Contoh: Wisata Perahu Waduk Jatigede Karang Pakuan'
+                  }
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">
+                    Urutan Tampil
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={sosmedForm.sortOrder}
+                    onChange={(e) =>
+                      setSosmedForm({
+                        ...sosmedForm,
+                        sortOrder: Number(e.target.value),
+                      })
+                    }
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                  />
+                </div>
+
+                {sosmedForm.platform === 'tiktok' ? (
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700">
+                      Jumlah Views (Tampilan)
+                    </label>
+                    <input
+                      value={sosmedForm.viewsCount}
+                      onChange={(e) =>
+                        setSosmedForm({
+                          ...sosmedForm,
+                          viewsCount: e.target.value,
+                        })
+                      }
+                      placeholder="12,4 rb"
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                    />
+                  </div>
+                ) : (
+                  <div className="flex items-end pb-1">
+                    <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={sosmedForm.isCarousel === 1}
+                        onChange={(e) =>
+                          setSosmedForm({
+                            ...sosmedForm,
+                            isCarousel: e.target.checked ? 1 : 0,
+                          })
+                        }
+                      />
+                      <span>Tampilkan Ikon Multi-Foto / Reels</span>
+                    </label>
+                  </div>
+                )}
+              </div>
+
+              <ImageUploaderField
+                label="Thumbnail Cover Custom (Opsional — kosongkan jika ingin embed otomatis)"
+                value={sosmedForm.thumbnailUrl}
+                accept="image/*"
+                onChange={(url) =>
+                  setSosmedForm({ ...sosmedForm, thumbnailUrl: url })
+                }
+              />
+
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#ea7c1d] hover:bg-[#d66d12] text-white text-xs font-bold py-2.5 rounded-xl cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>
+                    {saving
+                      ? 'Menyimpan...'
+                      : sosmedForm.id
+                        ? 'Simpan Perubahan'
+                        : 'Tambahkan ke Beranda'}
+                  </span>
+                </button>
+                {sosmedForm.id && (
+                  <button
+                    type="button"
+                    onClick={() => setSosmedForm(emptySosmedForm)}
+                    className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600 cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                )}
+              </div>
+            </form>
+
+            {/* Daftar Konten IG & TikTok Terdaftar */}
+            <div className="lg:col-span-7 space-y-5">
+              {/* Daftar Instagram */}
+              <div className="bg-white rounded-3xl border border-slate-200 p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-extrabold text-[#0f3456]">
+                    Konten Instagram Terpilih ({igFeeds.length}/6 slot tampil di
+                    Beranda)
+                  </h3>
+                  <span className="text-[11px] text-slate-500">
+                    @pokdarwis_tembong_agung
+                  </span>
+                </div>
+
+                {igFeeds.length === 0 ? (
+                  <p className="text-xs text-slate-500 py-4 text-center bg-slate-50 rounded-2xl">
+                    Belum ada postingan Instagram pilihan. Tambahkan link
+                    postingan melalui form di sebelah kiri.
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {igFeeds.map((item) => (
+                      <div
+                        key={item.id}
+                        className="p-3 rounded-2xl border border-slate-200 flex items-center justify-between gap-3"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 text-white font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
+                            {item.thumbnailUrl ? (
+                              <img
+                                src={item.thumbnailUrl}
+                                alt={item.captionOrTitle || 'IG'}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <span>#{item.sortOrder ?? 1}</span>
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-[#0f3456] truncate">
+                              {item.captionOrTitle || 'Postingan Instagram'}
+                            </p>
+                            <a
+                              href={item.postUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-[11px] text-sky-700 hover:underline truncate block"
+                            >
+                              {item.postUrl}
+                            </a>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            title="Edit"
+                            onClick={() =>
+                              setSosmedForm({
+                                id: item.id,
+                                platform: 'instagram',
+                                postUrl: item.postUrl,
+                                thumbnailUrl: item.thumbnailUrl || '',
+                                captionOrTitle: item.captionOrTitle || '',
+                                viewsCount: '12,4 rb',
+                                isCarousel: item.isCarousel ?? 1,
+                                sortOrder: item.sortOrder ?? 1,
+                              })
+                            }
+                            className="p-2 rounded-lg bg-sky-50 text-[#0f3456] hover:bg-sky-100 cursor-pointer"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            title="Hapus"
+                            onClick={async () => {
+                              if (!confirm('Hapus postingan Instagram ini?'))
+                                return
+                              await deleteSocialFeed({ data: item.id })
+                              notify('Postingan Instagram dihapus')
+                              await router.invalidate()
+                            }}
+                            className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Daftar TikTok */}
+              <div className="bg-white rounded-3xl border border-slate-200 p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-extrabold text-[#0f3456]">
+                    Video TikTok Terpilih ({tiktokFeeds.length}/3 slot tampil di
+                    Beranda)
+                  </h3>
+                  <span className="text-[11px] text-slate-500">
+                    @desa_karangpakuan
+                  </span>
+                </div>
+
+                {tiktokFeeds.length === 0 ? (
+                  <p className="text-xs text-slate-500 py-4 text-center bg-slate-50 rounded-2xl">
+                    Belum ada video TikTok pilihan. Tambahkan link video TikTok
+                    melalui form di sebelah kiri.
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {tiktokFeeds.map((item) => (
+                      <div
+                        key={item.id}
+                        className="p-3 rounded-2xl border border-slate-200 flex items-center justify-between gap-3"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-12 h-12 rounded-xl bg-slate-950 text-white font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
+                            {item.thumbnailUrl ? (
+                              <img
+                                src={item.thumbnailUrl}
+                                alt={item.captionOrTitle || 'TikTok'}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <span>#{item.sortOrder ?? 1}</span>
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <p className="text-xs font-bold text-[#0f3456] truncate">
+                                {item.captionOrTitle || 'Video TikTok'}
+                              </p>
+                              {item.viewsCount && (
+                                <span className="px-2 py-0.5 rounded-full bg-slate-100 text-[10px] font-bold text-slate-600 shrink-0">
+                                  {item.viewsCount} views
+                                </span>
+                              )}
+                            </div>
+                            <a
+                              href={item.postUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-[11px] text-sky-700 hover:underline truncate block"
+                            >
+                              {item.postUrl}
+                            </a>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            title="Edit"
+                            onClick={() =>
+                              setSosmedForm({
+                                id: item.id,
+                                platform: 'tiktok',
+                                postUrl: item.postUrl,
+                                thumbnailUrl: item.thumbnailUrl || '',
+                                captionOrTitle: item.captionOrTitle || '',
+                                viewsCount: item.viewsCount || '12,4 rb',
+                                isCarousel: 0,
+                                sortOrder: item.sortOrder ?? 1,
+                              })
+                            }
+                            className="p-2 rounded-lg bg-sky-50 text-[#0f3456] hover:bg-sky-100 cursor-pointer"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            title="Hapus"
+                            onClick={async () => {
+                              if (!confirm('Hapus video TikTok ini?')) return
+                              await deleteSocialFeed({ data: item.id })
+                              notify('Video TikTok dihapus')
+                              await router.invalidate()
+                            }}
+                            className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* ==================== TAB 1: BERITA & AGENDA ==================== */}
         {activeTab === 'berita' && (
@@ -1273,7 +1705,7 @@ function AdminDashboardPage() {
           </div>
         )}
 
-        {/* ==================== TAB 2: DESTINASI (/destinasi & Beranda) ==================== */}
+        {/* ==================== TAB 2: DESTINASI ==================== */}
         {activeTab === 'destinasi' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <form
@@ -1435,7 +1867,6 @@ function AdminDashboardPage() {
                 />
               </div>
 
-              {/* Editor 4 Kartu Ragam Pengalaman / Aktivitas */}
               <div className="space-y-2.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
                 <p className="text-xs font-extrabold text-[#0f3456]">
                   4 Kartu &ldquo;Daya Tarik &amp; Aktivitas&rdquo;
@@ -1534,8 +1965,7 @@ function AdminDashboardPage() {
             <div className="lg:col-span-6 space-y-3">
               {data.destinations.length === 0 ? (
                 <div className="bg-white rounded-3xl border border-slate-200 p-8 text-center text-xs text-slate-500">
-                  Belum ada data destinasi di database D1 (saat ini halaman{' '}
-                  <code>/destinasi</code> menampilkan teks bawaan). Klik{' '}
+                  Belum ada data destinasi di database D1. Klik{' '}
                   <strong>Simpan Destinasi</strong> di samping untuk menyimpan
                   dan mengganti foto serta keterangannya.
                 </div>
@@ -2449,7 +2879,6 @@ function AdminDashboardPage() {
                 </p>
               </div>
 
-              {/* Bagian A: Halaman Beranda & Kontak */}
               <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-4">
                 <h3 className="text-sm font-extrabold text-[#0f3456]">
                   A. Bagian Profil di Halaman Beranda (/) &amp; Kontak WhatsApp
@@ -2537,7 +2966,6 @@ function AdminDashboardPage() {
                 </div>
               </div>
 
-              {/* Bagian B: Profil Singkat Karang Pakuan (/profil) */}
               <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-4">
                 <h3 className="text-sm font-extrabold text-[#0f3456]">
                   B. Section &ldquo;Profil Singkat Karang Pakuan&rdquo; (Halaman
@@ -2637,7 +3065,6 @@ function AdminDashboardPage() {
                 </div>
               </div>
 
-              {/* Bagian C: Sejarah & Identitas Desa (/profil) */}
               <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-4">
                 <h3 className="text-sm font-extrabold text-[#0f3456]">
                   C. Section &ldquo;Sejarah &amp; Identitas Desa&rdquo; (Halaman
@@ -2756,7 +3183,6 @@ function AdminDashboardPage() {
                 </div>
               </div>
 
-              {/* Bagian D: Pokdarwis & Pengelola (/profil) */}
               <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-4">
                 <h3 className="text-sm font-extrabold text-[#0f3456]">
                   D. Section &ldquo;Pokdarwis &amp; Pengelola&rdquo; (Halaman
@@ -2847,7 +3273,6 @@ function AdminDashboardPage() {
               </button>
             </form>
 
-            {/* Form Visi & Misi untuk Halaman /profil */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               <form
                 onSubmit={async (e) => {

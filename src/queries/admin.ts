@@ -12,6 +12,7 @@ import {
   newsArticle,
   villageVision,
   villageMission,
+  socialFeed,
 } from '@/db/schema'
 
 export interface ProfilPageTextContent {
@@ -63,7 +64,7 @@ export function parseProfilExtraText(raw?: string | null): ProfilPageTextContent
       }
     }
   } catch {
-    // Jika masih string handle biasa (mis. '@basisirmudademang'), pakai default
+    // Jika masih string handle biasa, pakai default
   }
   return defaultProfilPageText
 }
@@ -136,6 +137,7 @@ export const getAdminDashboardData = createServerFn({ method: 'GET' }).handler(
         packages: [],
         products: [],
         articles: [],
+        socialFeeds: [],
       }
     }
 
@@ -149,6 +151,7 @@ export const getAdminDashboardData = createServerFn({ method: 'GET' }).handler(
       packages,
       products,
       articles,
+      socialFeeds,
     ] = await db.batch([
       db.select().from(villageProfile).limit(1),
       db.select().from(villageVision).limit(1),
@@ -164,6 +167,10 @@ export const getAdminDashboardData = createServerFn({ method: 'GET' }).handler(
         .orderBy(asc(tourPackage.sortOrder), desc(tourPackage.id)),
       db.select().from(localProduct).orderBy(desc(localProduct.id)),
       db.select().from(newsArticle).orderBy(desc(newsArticle.id)),
+      db
+        .select()
+        .from(socialFeed)
+        .orderBy(asc(socialFeed.sortOrder), desc(socialFeed.id)),
     ])
 
     const profilRow = profilRows[0] ?? null
@@ -179,6 +186,7 @@ export const getAdminDashboardData = createServerFn({ method: 'GET' }).handler(
       packages,
       products,
       articles,
+      socialFeeds,
     }
   },
 )
@@ -212,7 +220,7 @@ export const saveVillageProfile = createServerFn({ method: 'POST' })
       pokdarwisImage: data.pokdarwisImage || null,
       whatsapp1: data.whatsapp1 || '6281318375641',
       whatsapp2: data.whatsapp2 || null,
-      instagramHandle: data.instagramHandle || '@basisirmudademang',
+      instagramHandle: data.instagramHandle || '@pokdarwis_tembong_agung',
       tiktokHandle: JSON.stringify(
         data.profilPageText || defaultProfilPageText,
       ),
@@ -654,7 +662,61 @@ export const deleteNewsArticle = createServerFn({ method: 'POST' })
     return { success: true }
   })
 
-// ==================== 7. HAPUS FILE DARI CLOUDFLARE R2 ====================
+// ==================== 7. KONTEN SOSIAL MEDIA (INSTAGRAM & TIKTOK) ====================
+export const saveSocialFeed = createServerFn({ method: 'POST' })
+  .validator(
+    (data: {
+      id?: number
+      platform: 'instagram' | 'tiktok'
+      postUrl: string
+      thumbnailUrl?: string
+      captionOrTitle?: string
+      viewsCount?: string
+      isCarousel?: number
+      sortOrder?: number
+    }) => data,
+  )
+  .handler(async ({ data }) => {
+    assertAdmin()
+    const db = getDrizzle()
+    const cleanUrl = data.postUrl.trim()
+
+    const payload = {
+      platform: data.platform,
+      postUrl: cleanUrl,
+      thumbnailUrl: data.thumbnailUrl?.trim() || null,
+      captionOrTitle:
+        data.captionOrTitle?.trim() ||
+        (data.platform === 'instagram'
+          ? 'Postingan Instagram Desa Wisata Karang Pakuan'
+          : 'Video TikTok Desa Wisata Karang Pakuan'),
+      viewsCount:
+        data.platform === 'tiktok' ? data.viewsCount?.trim() || '1,2 rb' : null,
+      isCarousel: data.platform === 'instagram' ? (data.isCarousel ? 1 : 0) : 0,
+      sortOrder: Number(data.sortOrder) || 0,
+    }
+
+    if (data.id) {
+      await db
+        .update(socialFeed)
+        .set(payload)
+        .where(eq(socialFeed.id, data.id))
+    } else {
+      await db.insert(socialFeed).values(payload)
+    }
+    return { success: true }
+  })
+
+export const deleteSocialFeed = createServerFn({ method: 'POST' })
+  .validator((id: number) => id)
+  .handler(async ({ data: id }) => {
+    assertAdmin()
+    const db = getDrizzle()
+    await db.delete(socialFeed).where(eq(socialFeed.id, id))
+    return { success: true }
+  })
+
+// ==================== 8. HAPUS FILE DARI CLOUDFLARE R2 ====================
 export const deleteUploadedMedia = createServerFn({ method: 'POST' })
   .validator((url: string) => url)
   .handler(async ({ data: url }) => {
