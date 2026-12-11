@@ -100,7 +100,7 @@ export function Footer() {
             {/* Lingkaran Sosial Media */}
             <div className="flex items-center gap-3 pt-1">
               <a
-                href="https://instagram.com/basisirmudademang"
+                href="https://instagram.com/pokdarwis_tembong_agung"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Instagram Desa Wisata Karangpakuan"
@@ -110,7 +110,7 @@ export function Footer() {
               </a>
 
               <a
-                href="https://www.tiktok.com/@basisirmudademang_"
+                href="https://www.tiktok.com/@desa_karangpakuan"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="TikTok Desa Wisata Karangpakuan"
@@ -220,12 +220,12 @@ export function Footer() {
                     INSTAGRAM
                   </p>
                   <a
-                    href="https://instagram.com/basisirmudademang"
+                    href="https://instagram.com/pokdarwis_tembong_agung"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="block mt-1 text-slate-200 hover:text-amber-400 transition-colors"
                   >
-                    @basisirmudademang
+                    @pokdarwis_tembong_agung
                   </a>
                 </div>
               </div>
@@ -238,12 +238,12 @@ export function Footer() {
                     TIKTOK
                   </p>
                   <a
-                    href="https://tiktok.com/@basisirmudademang_"
+                    href="https://tiktok.com/@desa_karangpakuan"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="block mt-1 text-slate-200 hover:text-amber-400 transition-colors"
                   >
-                    @basisirmudademang_
+                    @desa_karangpakuan
                   </a>
                 </div>
               </div>
