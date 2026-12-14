@@ -24,7 +24,7 @@ export interface GaleriItem {
   thumbnail_url?: string | null
 }
 
-interface DestinasiDetailData {
+export interface DestinasiDetailData {
   id: number
   slug: string
   judul: string
@@ -155,19 +155,70 @@ const defaultGaleriList: GaleriItem[] = [
   },
 ]
 
+function mapRowToDestinasi(row: DestinasiRow): DestinasiDetailData {
+  let parsedTags = defaultDestinasi.dayaTarikUtama
+  let parsedAktivitas = defaultDestinasi.aktivitasDetail
+  let parsedFasilitas = defaultDestinasi.fasilitas
+
+  try {
+    if (row.daya_tarik_utama_json) {
+      const arr = JSON.parse(row.daya_tarik_utama_json)
+      if (Array.isArray(arr) && arr.length > 0) parsedTags = arr
+    }
+  } catch {
+    // Gunakan default
+  }
+
+  try {
+    if (row.aktivitas_detail_json) {
+      const arr = JSON.parse(row.aktivitas_detail_json)
+      if (Array.isArray(arr) && arr.length > 0) parsedAktivitas = arr
+    }
+  } catch {
+    // Gunakan default
+  }
+
+  try {
+    if (row.fasilitas_json) {
+      const arr = JSON.parse(row.fasilitas_json)
+      if (Array.isArray(arr) && arr.length > 0) parsedFasilitas = arr
+    }
+  } catch {
+    // Gunakan default
+  }
+
+  return {
+    id: row.id,
+    slug: row.slug,
+    judul: row.judul,
+    badge_lokasi: row.badge_lokasi || row.judul,
+    sub_lokasi: row.sub_lokasi || 'Waduk Jatigede, Sumedang',
+    is_unggulan: row.is_unggulan ?? 0,
+    deskripsi: row.deskripsi,
+    image_url: row.image_url,
+    lokasi_teks: row.lokasi_teks || 'Desa Karangpakuan, Sumedang',
+    jam_operasional: row.jam_operasional || '08.00 – 17.00 WIB',
+    harga_tiket: row.harga_tiket || 'Rp10.000',
+    satuan_tiket: row.satuan_tiket || '/ orang',
+    dayaTarikUtama: parsedTags,
+    aktivitasDetail: parsedAktivitas,
+    fasilitas: parsedFasilitas,
+  }
+}
+
 export const getDestinasiPageData = createServerFn({ method: 'GET' }).handler(
   async () => {
     try {
       const db = getDrizzle().$client
 
-      const [whatsappNumber, destinasiRow, galeriRes, countRow] =
+      const [whatsappNumber, destinasiRes, galeriRes, countRow] =
         await Promise.all([
           getWhatsappNumber(),
           db
             .prepare(
-              'SELECT * FROM destinasi ORDER BY is_unggulan DESC, id ASC LIMIT 1',
+              'SELECT * FROM destinasi ORDER BY is_unggulan DESC, id ASC',
             )
-            .first<DestinasiRow>(),
+            .all<DestinasiRow>(),
           db
             .prepare(
               'SELECT id, tipe, judul, subjudul, durasi, media_url, thumbnail_url FROM destinasi_galeri ORDER BY urutan ASC, id DESC LIMIT 4',
@@ -178,58 +229,9 @@ export const getDestinasiPageData = createServerFn({ method: 'GET' }).handler(
             .first<{ total: number }>(),
         ])
 
-      let destinasi = defaultDestinasi
-      if (destinasiRow) {
-        let parsedTags = defaultDestinasi.dayaTarikUtama
-        let parsedAktivitas = defaultDestinasi.aktivitasDetail
-        let parsedFasilitas = defaultDestinasi.fasilitas
-
-        try {
-          if (destinasiRow.daya_tarik_utama_json) {
-            const arr = JSON.parse(destinasiRow.daya_tarik_utama_json)
-            if (Array.isArray(arr) && arr.length > 0) parsedTags = arr
-          }
-        } catch {
-          // Gunakan default
-        }
-
-        try {
-          if (destinasiRow.aktivitas_detail_json) {
-            const arr = JSON.parse(destinasiRow.aktivitas_detail_json)
-            if (Array.isArray(arr) && arr.length > 0) parsedAktivitas = arr
-          }
-        } catch {
-          // Gunakan default
-        }
-
-        try {
-          if (destinasiRow.fasilitas_json) {
-            const arr = JSON.parse(destinasiRow.fasilitas_json)
-            if (Array.isArray(arr) && arr.length > 0) parsedFasilitas = arr
-          }
-        } catch {
-          // Gunakan default
-        }
-
-        destinasi = {
-          id: destinasiRow.id,
-          slug: destinasiRow.slug,
-          judul: destinasiRow.judul,
-          badge_lokasi: destinasiRow.badge_lokasi || 'Basisir Muda Demang',
-          sub_lokasi: destinasiRow.sub_lokasi || 'Waduk Jatigede, Sumedang',
-          is_unggulan: destinasiRow.is_unggulan ?? 1,
-          deskripsi: destinasiRow.deskripsi,
-          image_url: destinasiRow.image_url,
-          lokasi_teks:
-            destinasiRow.lokasi_teks || 'Desa Karangpakuan, Sumedang',
-          jam_operasional: destinasiRow.jam_operasional || '08.00 – 17.00 WIB',
-          harga_tiket: destinasiRow.harga_tiket || 'Rp10.000',
-          satuan_tiket: destinasiRow.satuan_tiket || '/ orang',
-          dayaTarikUtama: parsedTags,
-          aktivitasDetail: parsedAktivitas,
-          fasilitas: parsedFasilitas,
-        }
-      }
+      const rows = destinasiRes.results ?? []
+      const destinasiList =
+        rows.length > 0 ? rows.map(mapRowToDestinasi) : [defaultDestinasi]
 
       const hasDbGaleri =
         galeriRes.results &&
@@ -238,7 +240,8 @@ export const getDestinasiPageData = createServerFn({ method: 'GET' }).handler(
 
       return {
         whatsappNumber,
-        destinasi,
+        destinasi: destinasiList[0],
+        destinasiList,
         galeriPreview: hasDbGaleri ? galeriRes.results : defaultGaleriList,
         totalGaleriCount: hasDbGaleri ? (countRow?.total ?? 0) : 12,
       }
@@ -246,6 +249,7 @@ export const getDestinasiPageData = createServerFn({ method: 'GET' }).handler(
       return {
         whatsappNumber: DEFAULT_WHATSAPP,
         destinasi: defaultDestinasi,
+        destinasiList: [defaultDestinasi],
         galeriPreview: defaultGaleriList,
         totalGaleriCount: 12,
       }

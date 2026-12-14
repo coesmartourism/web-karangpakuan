@@ -34,8 +34,22 @@ export const Route = createFileRoute('/destinasi')({
 })
 
 function DestinasiPage() {
-  const { whatsappNumber, destinasi, galeriPreview, totalGaleriCount } =
-    Route.useLoaderData()
+  const {
+    whatsappNumber,
+    destinasi: defaultDestinasi,
+    destinasiList,
+    galeriPreview,
+    totalGaleriCount,
+  } = Route.useLoaderData()
+
+  const list =
+    destinasiList && destinasiList.length > 0
+      ? destinasiList
+      : [defaultDestinasi]
+
+  const [selectedDestId, setSelectedDestId] = useState<number>(list[0].id)
+  const destinasi =
+    list.find((item) => item.id === selectedDestId) || list[0]
 
   // State Modal Lightbox saat salah satu foto atau video diklik
   const [selectedMedia, setSelectedMedia] = useState<GaleriItem | null>(null)
@@ -112,7 +126,6 @@ function DestinasiPage() {
     }
   }
 
-  // Pisahkan paragraf deskripsi agar kata pertama bisa dicetak tebal bila sesuai format
   const renderFormattedDeskripsi = (text: string) => {
     const prefix = 'BMD (Basisir Muda Demang)'
     if (text.startsWith(prefix)) {
@@ -174,7 +187,33 @@ function DestinasiPage() {
         id="main-destination"
         className="pt-8 pb-6 bg-[#F8FAFC] scroll-mt-20"
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
+          {/* Pilihan Destinasi (Tampil otomatis jika destinasi lebih dari 1) */}
+          {list.length > 1 && (
+            <div className="flex flex-wrap items-center gap-2.5">
+              {list.map((item) => {
+                const isActive = item.id === destinasi.id
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setSelectedDestId(item.id)}
+                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                      isActive
+                        ? 'bg-[#0f3456] text-white shadow-sm'
+                        : 'bg-white text-slate-700 border border-slate-200 hover:border-[#0f3456]/40 hover:text-[#0f3456]'
+                    }`}
+                  >
+                    {item.is_unggulan === 1 && (
+                      <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400 shrink-0" />
+                    )}
+                    <span>{item.judul}</span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
           <div className="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 sm:p-8 lg:p-10 space-y-8">
             {/* Baris Badge Atas */}
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -225,7 +264,7 @@ function DestinasiPage() {
 
               {/* Deskripsi & Daya Tarik Utama Kanan */}
               <div className="lg:col-span-6 flex flex-col justify-between space-y-6">
-                <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed">
+                <p className="text-slate-600 leading-relaxed whitespace-pre-line">
                   {renderFormattedDeskripsi(destinasi.deskripsi)}
                 </p>
 

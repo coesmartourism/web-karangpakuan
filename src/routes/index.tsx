@@ -290,7 +290,7 @@ function HomePage() {
                 {profilJudul}
               </h2>
 
-              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed whitespace-pre-line">
                 {profilDeskripsi}
               </p>
 
@@ -349,7 +349,7 @@ function HomePage() {
                   {destinasiJudul}
                 </h3>
 
-                <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                <p className="text-slate-600 text-sm sm:text-base leading-relaxed whitespace-pre-line">
                   {destinasiDeskripsi}
                 </p>
 

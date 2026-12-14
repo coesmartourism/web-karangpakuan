@@ -384,10 +384,14 @@ export const saveDestination = createServerFn({ method: 'POST' })
             { icon: 'lainnya', nama: 'Fasilitas Lainnya', isMore: true },
           ]
 
+    // Jika tambah baru (!data.id), buat slug unik dari judul + timestamp agar tidak kena UNIQUE constraint
+    const baseSlug = toSlug(data.title) || 'destinasi'
+    const finalSlug = data.id
+      ? data.slug?.trim() || `${baseSlug}-${data.id}`
+      : `${baseSlug}-${Date.now().toString().slice(-5)}`
+
     const payload = {
-      slug:
-        data.slug?.trim() ||
-        `${toSlug(data.title)}-${Date.now().toString().slice(-4)}`,
+      slug: finalSlug,
       title: data.title,
       badgeLocation: data.badgeLocation || data.title,
       subLocation: data.subLocation || 'Waduk Jatigede, Sumedang',
@@ -443,7 +447,7 @@ export const saveDestination = createServerFn({ method: 'POST' })
     return { success: true }
   })
 
-export const deleteDestination = createServerFn({ method: 'POST' })
+  export const deleteDestination = createServerFn({ method: 'POST' })
   .validator((id: number) => id)
   .handler(async ({ data: id }) => {
     assertAdmin()

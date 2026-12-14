@@ -488,20 +488,18 @@ function AdminDashboardPage() {
 
   const emptyDestForm = {
     id: undefined as number | undefined,
-    title: 'BMD – Basisir Muda Demang',
-    slug: 'bmd-basisir-muda-demang',
-    badgeLocation: 'Basisir Muda Demang',
+    title: '',
+    slug: '',
+    badgeLocation: '',
     subLocation: 'Waduk Jatigede, Sumedang',
     isFeatured: 1,
-    description:
-      'BMD (Basisir Muda Demang) merupakan destinasi wisata alam yang terletak di pesisir Waduk Jatigede, Desa Karangpakuan, Kecamatan Darmaraja, Kabupaten Sumedang. Mengusung konsep wisata alam, rekreasi, dan kebersamaan, BMD menawarkan panorama waduk dengan berbagai aktivitas seperti camping, wisata kuliner, memancing, wisata perahu, serta kegiatan pertemuan dan gathering.',
+    description: '',
     imageUrl: '',
     locationText: 'Desa Karangpakuan, Sumedang',
     operatingHours: '08.00 – 17.00 WIB',
     ticketPrice: 'Rp10.000',
     ticketUnit: '/ orang',
-    highlightsText:
-      'Wisata Alam, Camping Ground, Aula Pertemuan, Wisata Kuliner, Wisata Memancing, Perahu Wisata',
+    highlightsText: 'Wisata Alam, Spot Foto',
     activitiesList: defaultActivitiesList,
     facilitiesText:
       'Area Parkir, Toilet Bersih, Gazebo Santai, Warung Kuliner, Musholla, Fasilitas Lainnya',
@@ -1712,29 +1710,42 @@ function AdminDashboardPage() {
               onSubmit={async (e) => {
                 e.preventDefault()
                 setSaving(true)
-                await saveDestination({
-                  data: {
-                    id: destForm.id,
-                    title: destForm.title,
-                    slug: destForm.slug,
-                    badgeLocation: destForm.badgeLocation,
-                    subLocation: destForm.subLocation,
-                    isFeatured: destForm.isFeatured,
-                    description: destForm.description,
-                    imageUrl: destForm.imageUrl,
-                    locationText: destForm.locationText,
-                    operatingHours: destForm.operatingHours,
-                    ticketPrice: destForm.ticketPrice,
-                    ticketUnit: destForm.ticketUnit,
-                    highlightsText: destForm.highlightsText,
-                    activitiesJson: JSON.stringify(destForm.activitiesList),
-                    facilitiesText: destForm.facilitiesText,
-                  },
-                })
-                setDestForm(emptyDestForm)
-                setSaving(false)
-                notify('Destinasi berhasil disimpan ke D1!')
-                await router.invalidate()
+                try {
+                  await saveDestination({
+                    data: {
+                      id: destForm.id,
+                      title: destForm.title,
+                      slug: destForm.slug,
+                      badgeLocation: destForm.badgeLocation,
+                      subLocation: destForm.subLocation,
+                      isFeatured: destForm.isFeatured,
+                      description: destForm.description,
+                      imageUrl: destForm.imageUrl,
+                      locationText: destForm.locationText,
+                      operatingHours: destForm.operatingHours,
+                      ticketPrice: destForm.ticketPrice,
+                      ticketUnit: destForm.ticketUnit,
+                      highlightsText: destForm.highlightsText,
+                      activitiesJson: JSON.stringify(destForm.activitiesList),
+                      facilitiesText: destForm.facilitiesText,
+                    },
+                  })
+                  setDestForm(emptyDestForm)
+                  notify(
+                    destForm.id
+                      ? 'Perubahan destinasi berhasil disimpan!'
+                      : 'Destinasi baru berhasil ditambahkan ke D1!',
+                  )
+                  await router.invalidate()
+                } catch (err) {
+                  alert(
+                    err instanceof Error
+                      ? err.message
+                      : 'Gagal menyimpan destinasi ke database.',
+                  )
+                } finally {
+                  setSaving(false)
+                }
               }}
               className="lg:col-span-6 bg-white rounded-3xl border border-slate-200 p-6 space-y-4 self-start"
             >
