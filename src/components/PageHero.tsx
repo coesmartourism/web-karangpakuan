@@ -12,7 +12,7 @@ interface PageHeroProps {
 }
 
 export function PageHero({
-  badge = 'KARANG PAKUAN SUMEDANG',
+  badge = 'KARANGPAKUAN SUMEDANG',
   title,
   highlightedTitle,
   subtitle,

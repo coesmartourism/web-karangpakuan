@@ -145,9 +145,9 @@ function DestinasiPage() {
       <PageHero
         badge="DESTINASI WISATA"
         title="Jelajahi Pesona"
-        highlightedTitle="Desa Wisata Karang Pakuan"
-        subtitle="Discover the Attractions of Karang Pakuan"
-        description="Jelajahi ragam daya tarik wisata alam, panorama pesisir waduk, hingga kearifan lokal yang memikat di Desa Wisata Karang Pakuan."
+        highlightedTitle="Desa Wisata Karangpakuan"
+        subtitle="Discover the Attractions of Karangpakuan"
+        description="Jelajahi ragam daya tarik wisata alam, panorama pesisir waduk, hingga kearifan lokal yang memikat di Desa Wisata Karangpakuan."
         imageSrc="/images/Heroimage.png"
         bottomFadeColor="#F8FAFC"
       >
@@ -160,7 +160,7 @@ function DestinasiPage() {
         </a>
 
         <a
-          href={`https://wa.me/${whatsappNumber}?text=Halo%20Desa%20Wisata%20Karang%20Pakuan,%20saya%20ingin%20bertanya%20tentang%20destinasi%20wisata.`}
+          href={`https://wa.me/${whatsappNumber}?text=Halo%20Desa%20Wisata%20Karangpakuan,%20saya%20ingin%20bertanya%20tentang%20destinasi%20wisata.`}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-2 bg-[#16a34a] hover:bg-[#15803d] text-white font-sans text-sm font-semibold px-6 py-3 rounded-full shadow-lg transition-all"

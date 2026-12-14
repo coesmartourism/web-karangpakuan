@@ -29,7 +29,7 @@ function HomePage() {
   const waPrimary = data?.profil?.whatsapp1 || '6281318375641'
 
   // 1. Profil Desa (Fallback ke teks default & kotak hitam jika tabel masih kosong)
-  const profilJudul = data.profil?.title || 'Profil Karang Pakuan'
+  const profilJudul = data.profil?.title || 'Profil Karangpakuan'
   const profilDeskripsi =
     data.profil?.description ||
     'Desa Wisata Karangpakuan yang terletak di Kecamatan Darmaraja, Kabupaten Sumedang, merupakan destinasi wisata berbasis alam, budaya, edukasi, dan pemberdayaan masyarakat di kawasan Waduk Jatigede. Memiliki daya tarik seperti Basisir Muda Demang, Pasir Tugaran, Wisata Ziarah Kabuyutan Astana Gede Cipaku, Kampung Tohaga, Bank Sampah, dan WISDOM, desa ini juga menawarkan produk UMKM lokal. Melalui kolaborasi pemerintah desa, BUMDes, Pokdarwis, UMKM, dan masyarakat, Karangpakuan terus mengembangkan pariwisata berkelanjutan sekaligus memperkuat ekonomi lokal.'
@@ -37,7 +37,7 @@ function HomePage() {
 
   // 2. Destinasi Unggulan
   const destinasiJudul =
-    data.destinasiUnggulan?.title || 'Wisata Karang Pakuan'
+    data.destinasiUnggulan?.title || 'Wisata Karangpakuan'
   const destinasiKategori =
     data.destinasiUnggulan?.category || 'DESA WISATA'
   const destinasiDeskripsi =
@@ -66,7 +66,7 @@ function HomePage() {
           {
             id: 1,
             badge: 'OLAHAN PANGAN',
-            badgeColor: 'bg-amber-600 text-white',
+            badgeColor: 'bg-emerald-600 text-white',
             category: 'PRODUK UMKM DESA',
             categoryColor: 'text-emerald-600',
             title: 'Katempling',
@@ -77,7 +77,7 @@ function HomePage() {
           {
             id: 2,
             badge: 'KARYA PEREMPUAN DESA',
-            badgeColor: 'bg-amber-400 text-slate-950',
+            badgeColor: 'bg-amber-600 text-white',
             category: 'WARUNG KULINER',
             categoryColor: 'text-amber-600',
             title: 'Opak Geulis Moronyoy',
@@ -88,8 +88,8 @@ function HomePage() {
           {
             id: 3,
             badge: 'KULINER KHAS',
-            badgeColor: 'bg-emerald-600 text-white',
-            category: 'PENGRAJIN KARANG PAKUAN',
+            badgeColor: 'bg-sky-600 text-white',
+            category: 'PENGRAJIN KARANGPAKUAN',
             categoryColor: 'text-sky-600',
             title: 'Olahan Ikan',
             description:
@@ -123,7 +123,7 @@ function HomePage() {
           id: item.id,
           imageUrl: item.thumbnailUrl,
           postUrl: item.postUrl,
-          caption: item.captionOrTitle || 'Instagram Desa Wisata Karang Pakuan',
+          caption: item.captionOrTitle || 'Instagram Desa Wisata Karangpakuan',
           isCarousel: item.isCarousel === 1,
         }))
       : [
@@ -178,7 +178,7 @@ function HomePage() {
           thumbnailUrl: item.thumbnailUrl,
           videoUrl: item.postUrl,
           views: item.viewsCount || '1,2 rb',
-          title: item.captionOrTitle || 'TikTok Desa Wisata Karang Pakuan',
+          title: item.captionOrTitle || 'TikTok Desa Wisata Karangpakuan',
         }))
       : [
           {
@@ -208,11 +208,11 @@ function HomePage() {
     <div className="bg-[#F8FAFC] text-slate-900">
       {/* 1. HERO SECTION */}
       <PageHero
-        badge="KARANG PAKUAN SUMEDANG"
+        badge="KARANGPAKUAN SUMEDANG"
         title="Selamat Datang Di"
-        highlightedTitle="Desa Wisata Karang Pakuan"
+        highlightedTitle="Desa Wisata Karangpakuan"
         subtitle="Discover the Village, Experience the Culture"
-        description="Nikmati keindahan alam, budaya, dan pengalaman wisata autentik di Desa Wisata Karang Pakuan, Sumedang."
+        description="Nikmati keindahan alam, budaya, dan pengalaman wisata autentik di Desa Wisata KarangPakuan, Sumedang."
         imageSrc="/images/Heroimage.png"
         bottomFadeColor="#F8FAFC"
       >
@@ -225,7 +225,7 @@ function HomePage() {
         </a>
 
         <a
-          href={`https://wa.me/${waPrimary}?text=Halo%20Desa%20Wisata%20Karang%20Pakuan,%20saya%20ingin%20bertanya%20tentang%20wisata.`}
+          href={`https://wa.me/${waPrimary}?text=Halo%20Desa%20Wisata%20Karangpakuan,%20saya%20ingin%20bertanya%20tentang%20wisata.`}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-2 bg-[#16a34a] hover:bg-[#15803d] text-white font-sans text-sm font-semibold px-6 py-3 rounded-full shadow-lg transition-all"
@@ -247,7 +247,7 @@ function HomePage() {
         </a>
       </PageHero>
 
-      {/* 2. PROFIL KARANG PAKUAN */}
+      {/* 2. PROFIL KARANGPAKUAN */}
       <section id="profil" className="py-20 bg-[#F8FAFC]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
@@ -283,7 +283,7 @@ function HomePage() {
 
             <div className="lg:col-span-6 space-y-5">
               <span className="inline-block px-3.5 py-1 rounded-full text-[11px] font-bold tracking-[0.18em] uppercase bg-sky-100 text-[#0f3456]">
-                DISCOVER KARANG PAKUAN
+                DISCOVER KARANGPAKUAN
               </span>
 
               <h2 className="text-3xl sm:text-4xl font-bold text-[#0f3456] tracking-tight">
@@ -320,7 +320,7 @@ function HomePage() {
             </h2>
             <p className="text-sm sm:text-base text-slate-600">
               Temukan spot wisata terbaik untuk bersantai bersama keluarga,
-              berburu foto estetik, dan menjelahi Wisata Karang Pakuan
+              berburu foto estetik, dan menjelahi Wisata KarangPakuan
             </p>
           </div>
 
@@ -395,7 +395,7 @@ function HomePage() {
             </h2>
             <p className="text-sm sm:text-base text-slate-600">
               Temukan harmoni alam pesisir, kekayaan budaya lokal, edukasi, dan
-              beragam potensi unggulan di Desa Wisata Karang Pakuan.
+              beragam potensi unggulan di Desa Wisata Karangpakuan.
             </p>
           </div>
 
@@ -478,7 +478,7 @@ function HomePage() {
               </h2>
               <p className="text-sm sm:text-base text-slate-600">
                 Dukung produk masyarakat desa! Temukan beragam produk lokal khas
-                Karang Pakuan olahan warga asli dan pelaku UMKM pesisir
+                Karangpakuan olahan warga asli dan pelaku UMKM pesisir
                 Jatigede.
               </p>
             </div>
@@ -545,7 +545,7 @@ function HomePage() {
               </h2>
               <p className="text-sm sm:text-base text-slate-600">
                 Ikuti kabar perkembangan destinasi, agenda atraksi budaya, dan
-                kegiatan kemasyarakatan di Karang Pakuan.
+                kegiatan kemasyarakatan di Karangpakuan.
               </p>
             </div>
 
@@ -567,7 +567,7 @@ function HomePage() {
                 Belum Ada Berita Maupun Agenda Terbaru
               </h3>
               <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-                Saat ini pengelola Desa Wisata Karang Pakuan belum
+                Saat ini pengelola Desa Wisata Karangpakuan belum
                 mempublikasikan berita atau agenda kegiatan terbaru. Pantau
                 kembali halaman ini secara berkala untuk pembaruan informasi
                 kegiatan desa.

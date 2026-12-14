@@ -160,8 +160,7 @@ export function KontenTerbaruSection({
             Konten Terbaru
           </h2>
           <p className="text-sm sm:text-base text-slate-600">
-            Konten pilihan terbaru dari Instagram &amp; TikTok Desa Wisata Karang
-            Pakuan
+            Konten pilihan terbaru dari Instagram &amp; TikTok Desa Wisata Karangpakuan
           </p>
         </div>
 

@@ -106,7 +106,7 @@ export function Navbar() {
                   : 'text-slate-200'
               }`}
             >
-              KARANG PAKUAN • SUMEDANG
+              KARANGPAKUAN • SUMEDANG
             </span>
           </div>
         </Link>

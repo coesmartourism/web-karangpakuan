@@ -131,9 +131,9 @@ function ProdukLokalPage() {
       <PageHero
         badge="PRODUK & POTENSI LOKAL"
         title="Produk Unggulan"
-        highlightedTitle="Desa Wisata Karang Pakuan"
+        highlightedTitle="Desa Wisata Karangpakuan"
         subtitle="Support Local Craft, Taste Authentic Heritage"
-        description="Dukung produk unggulan, kuliner khas, dan karya kreatif autentik masyarakat Desa Karang Pakuan untuk turut memajukan ekonomi kreatif lokal."
+        description="Dukung produk unggulan, kuliner khas, dan karya kreatif autentik masyarakat Desa Karangpakuan untuk turut memajukan ekonomi kreatif lokal."
         imageSrc="/images/Heroimage.png"
         bottomFadeColor="#F8FAFC"
       >
@@ -146,7 +146,7 @@ function ProdukLokalPage() {
         </a>
 
         <a
-          href={`https://wa.me/${whatsapp1}?text=Halo%20Desa%20Wisata%20Karang%20Pakuan,%20saya%20ingin%20memesan%20produk%20lokal%20UMKM.`}
+          href={`https://wa.me/${whatsapp1}?text=Halo%20Desa%20Wisata%20Karangpakuan,%20saya%20ingin%20memesan%20produk%20lokal%20UMKM.`}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-2 bg-[#16a34a] hover:bg-[#15803d] text-white font-sans text-sm font-semibold px-6 py-3 rounded-full shadow-lg transition-all"
@@ -190,8 +190,7 @@ function ProdukLokalPage() {
 
             <div className="lg:max-w-md lg:border-l lg:border-slate-200 lg:pl-8">
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Berbagai produk hasil karya dan potensi masyarakat Desa Karang
-                Pakuan, mulai dari olahan pangan, kuliner khas, hingga
+                Berbagai produk hasil karya dan potensi masyarakat Desa Karangpakuan, mulai dari olahan pangan, kuliner khas, hingga
                 kerajinan lokal berkualitas tinggi.
               </p>
             </div>
@@ -209,7 +208,7 @@ function ProdukLokalPage() {
                 </h2>
               </div>
               <p className="text-xs text-slate-400">
-                Temukan ragam potensi terbaik dari Karang Pakuan
+                Temukan ragam potensi terbaik dari Karangpakuan
               </p>
             </div>
 
@@ -254,7 +253,7 @@ function ProdukLokalPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
               {displayProducts.map((product) => {
                 const waOrderUrl = `https://wa.me/${whatsapp1}?text=${encodeURIComponent(
-                  `Halo Desa Wisata Karang Pakuan, saya ingin memesan produk *${product.productName}* (${product.rawPrice}).`,
+                  `Halo Desa Wisata Karangpakuan, saya ingin memesan produk *${product.productName}* (${product.rawPrice}).`,
                 )}`
 
                 return (
@@ -320,7 +319,7 @@ function ProdukLokalPage() {
               </h2>
 
               <p className="text-xs sm:text-sm text-sky-100/90 leading-relaxed max-w-xl">
-                Hubungi pengelola UMKM Desa Karang Pakuan melalui kontak WhatsApp
+                Hubungi pengelola UMKM Desa Karangpakuan melalui kontak WhatsApp
                 resmi di bawah untuk pemesanan jumlah banyak, oleh-oleh suvenir
                 acara, kemitraan, atau konsultasi produk.
               </p>
@@ -367,7 +366,7 @@ function ProdukLokalPage() {
                 </div>
 
                 <a
-                  href={`https://wa.me/${whatsapp1}?text=Halo%20Admin%20UMKM%20Desa%20Wisata%20Karang%20Pakuan,%20saya%20ingin%20konsultasi%20dan%20memesan%20produk%20desa.`}
+                  href={`https://wa.me/${whatsapp1}?text=Halo%20Admin%20UMKM%20Desa%20Wisata%20Karangpakuan,%20saya%20ingin%20konsultasi%20dan%20memesan%20produk%20desa.`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full inline-flex items-center justify-center gap-2 bg-[#16a34a] hover:bg-[#15803d] text-white text-xs sm:text-sm font-bold py-3 px-5 rounded-xl shadow-md transition-colors"

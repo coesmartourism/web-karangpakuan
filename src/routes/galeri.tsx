@@ -28,9 +28,9 @@ function GaleriPage() {
       <PageHero
         badge="GALERI & DOKUMENTASI"
         title="Jejak Keindahan"
-        highlightedTitle="Desa Wisata Karang Pakuan"
+        highlightedTitle="Desa Wisata Karangpakuan"
         subtitle="Capture the Moment, Feel the Serenity"
-        description="Jelajahi potret pesona alam, kehangatan budaya lokal, hingga keseruan aktivitas wisata yang terekam indah di setiap sudut Desa Wisata Karang Pakuan."
+        description="Jelajahi potret pesona alam, kehangatan budaya lokal, hingga keseruan aktivitas wisata yang terekam indah di setiap sudut Desa Wisata Karangpakuan."
         imageSrc="/images/Heroimage.png"
         bottomFadeColor="#F8FAFC"
       >
@@ -43,7 +43,7 @@ function GaleriPage() {
         </a>
 
         <a
-          href={`https://wa.me/${whatsappNumber}?text=Halo%20Desa%20Wisata%20Karang%20Pakuan,%20saya%20ingin%20merencanakan%20kunjungan%20wisata.`}
+          href={`https://wa.me/${whatsappNumber}?text=Halo%20Desa%20Wisata%20Karangpakuan,%20saya%20ingin%20merencanakan%20kunjungan%20wisata.`}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-2 bg-[#16a34a] hover:bg-[#15803d] text-white font-sans text-sm font-semibold px-6 py-3 rounded-full shadow-lg transition-all"

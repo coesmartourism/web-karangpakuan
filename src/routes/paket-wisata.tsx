@@ -167,7 +167,7 @@ function PaketWisataPage() {
       <PageHero
         badge="PAKET WISATA"
         title="Rencana Perjalanan"
-        highlightedTitle="Desa Wisata Karang Pakuan"
+        highlightedTitle="Desa Wisata Karangpakuan"
         subtitle="Curated Trips, Meaningful Experiences"
         description="Pilihan paket kunjungan terpadu untuk menikmati keindahan alam, budaya, edukasi, dan pengalaman bermakna di desa kami."
         imageSrc="/images/Heroimage.png"
@@ -182,7 +182,7 @@ function PaketWisataPage() {
         </a>
 
         <a
-          href={`https://wa.me/${whatsappNumber}?text=Halo%20Desa%20Wisata%20Karang%20Pakuan,%20saya%20ingin%20memesan%20paket%20wisata.`}
+          href={`https://wa.me/${whatsappNumber}?text=Halo%20Desa%20Wisata%20Karangpakuan,%20saya%20ingin%20memesan%20paket%20wisata.`}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-2 bg-[#16a34a] hover:bg-[#15803d] text-white font-sans text-sm font-semibold px-6 py-3 rounded-full shadow-lg transition-all"
@@ -217,11 +217,11 @@ function PaketWisataPage() {
                 EKSPLORASI LENGKAP
               </span>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-[#0f3456] tracking-tight">
-                Pilihan Paket Wisata Karang Pakuan
+                Pilihan Paket Wisata Karangpakuan
               </h2>
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
                 Pilih skema perjalanan sesuai dengan kebutuhan kelompok,
-                keluarga, atau rombongan Anda di Desa Wisata Karang Pakuan
+                keluarga, atau rombongan Anda di Desa Wisata Karangpakuan
                 (Waduk Jatigede).
               </p>
             </div>
@@ -237,7 +237,7 @@ function PaketWisataPage() {
             {paketList.map((paket) => {
               const isPopuler = paket.is_populer === 1
               const waText = encodeURIComponent(
-                `Halo Desa Wisata Karang Pakuan, saya ingin memesan *${paket.judul}* (${paket.harga} ${paket.satuan_harga}). Mohon info jadwal dan ketersediaannya.`,
+                `Halo Desa Wisata Karangpakuan, saya ingin memesan *${paket.judul}* (${paket.harga} ${paket.satuan_harga}). Mohon info jadwal dan ketersediaannya.`,
               )
 
               return (
@@ -565,7 +565,7 @@ function PaketWisataPage() {
             </h2>
             <p className="text-sm text-slate-500">
               5 langkah sederhana untuk merencanakan liburan istimewa Anda di
-              Desa Karang Pakuan Sumedang
+              Desa Karangpakuan Sumedang
             </p>
           </div>
 

@@ -43,7 +43,7 @@ const faqList = [
   {
     question: 'Berapa harga tiket masuk BMD?',
     answer:
-      'Tiket masuk kawasan ODTW Basisir Muda Demang (BMD) sebesar Rp10.000 per orang dengan jam operasional setiap hari pukul 08.00 – 17.00 WIB (khusus spot sunset hingga pukul 18.00 WIB).',
+      'Tiket masuk kawasan ODTW Basisir Muda Demang (BMD) sebesar Rp5.000 per orang dengan jam operasional setiap hari pukul 08.00 – 17.00 WIB (khusus spot sunset hingga pukul 18.00 WIB).',
   },
   {
     question: 'Fasilitas apa saja yang tersedia di desa wisata?',
@@ -89,7 +89,7 @@ function InformasiKontakPage() {
       day: parts[0] || '01',
       month: (parts[1] || 'JAN').slice(0, 3).toUpperCase(),
       title: item.title,
-      location: parsed.eventLocation || item.summary || 'Desa Wisata Karang Pakuan',
+      location: parsed.eventLocation || item.summary || 'Desa Wisata Karangpakuan',
       fullDate: item.displayDate,
       time: parsed.eventTime || '08.00 – 16.00 WIB',
       description: parsed.body || item.summary,
@@ -138,7 +138,7 @@ function InformasiKontakPage() {
       <PageHero
         badge="INFORMASI & KONTAK"
         title="Pusat Informasi"
-        highlightedTitle="Desa Wisata Karang Pakuan"
+        highlightedTitle="Desa Wisata Karangpakuan"
         subtitle="Stay Updated, Connect With Us"
         description="Temukan kabar terkini, jadwal acara desa, hingga panduan akses lokasi, atau hubungi pengelola kami langsung untuk merencanakan kunjungan Anda."
         imageSrc="/images/Heroimage.png"
@@ -153,7 +153,7 @@ function InformasiKontakPage() {
         </a>
 
         <a
-          href={`https://wa.me/${whatsapp1}?text=Halo%20Desa%20Wisata%20Karang%20Pakuan,%20saya%20ingin%20bertanya%20tentang%20informasi%20kunjungan.`}
+          href={`https://wa.me/${whatsapp1}?text=Halo%20Desa%20Wisata%20Karangpakuan,%20saya%20ingin%20bertanya%20tentang%20informasi%20kunjungan.`}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-2 bg-[#16a34a] hover:bg-[#15803d] text-white font-sans text-sm font-semibold px-6 py-3 rounded-full shadow-lg transition-all"
@@ -191,7 +191,7 @@ function InformasiKontakPage() {
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
               Ikuti kabar teranyar mengenai tata kelola desa, promosi atraksi
               budaya Sunda, inisiatif lingkungan, dan agenda kemasyarakatan
-              Karang Pakuan.
+              Karangpakuan.
             </p>
           </div>
 
@@ -204,7 +204,7 @@ function InformasiKontakPage() {
                 Belum Ada Berita Maupun Agenda Terbaru
               </h3>
               <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-                Saat ini pengelola Desa Wisata Karang Pakuan belum
+                Saat ini pengelola Desa Wisata Karangpakuan belum
                 mempublikasikan berita atau warta kegiatan desa. Silakan cek
                 kembali halaman ini secara berkala untuk pembaruan informasi
                 terbaru.

@@ -268,7 +268,7 @@ export function Footer() {
             <div className="rounded-xl overflow-hidden border border-slate-800 shadow-lg bg-slate-900">
               <iframe
                 title="Lokasi Desa Wisata Karangpakuan"
-                src="https://maps.google.com/maps?q=Wisata%20Karang%20Pakuan%20Darmaraja%20Sumedang&t=&z=15&ie=UTF8&iwloc=&output=embed"
+                src="https://maps.google.com/maps?q=Wisata%20Karangpakuan%20Darmaraja%20Sumedang&t=&z=15&ie=UTF8&iwloc=&output=embed"
                 className="w-full h-32 border-0"
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"

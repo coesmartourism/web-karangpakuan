@@ -22,8 +22,7 @@ export function RencanakanKunjunganSection({
               </h2>
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
                 Rencanakan liburan impianmu sekarang dan nikmati keasrian waduk,
-                budaya lokal, serta pengalaman wisata autentik di Desa Karang
-                Pakuan.
+                budaya lokal, serta pengalaman wisata autentik di Desa Karangpakuan.
               </p>
             </div>
 
@@ -44,7 +43,7 @@ export function RencanakanKunjunganSection({
                   </div>
                 </div>
                 <p className="text-xs text-slate-500 leading-relaxed">
-                  Desa Karang Pakuan, Kec. Darmaraja, Kab. Sumedang, Jawa Barat.
+                  Desa Karangpakuan, Kec. Darmaraja, Kab. Sumedang, Jawa Barat.
                 </p>
               </div>
 
@@ -96,7 +95,7 @@ export function RencanakanKunjunganSection({
                   LAYANAN RESERVASI &amp; INFO CEPAT
                 </span>
                 <h3 className="text-lg sm:text-xl font-bold text-white">
-                  Siap Berkunjung ke Karang Pakuan?
+                  Siap Berkunjung ke Karangpakuan?
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
                   Dapatkan penawaran paket wisata terbaik, panduan parkir
@@ -105,7 +104,7 @@ export function RencanakanKunjunganSection({
               </div>
 
               <a
-                href={`https://wa.me/${waNumber}?text=Halo%20Desa%20Wisata%20Karang%20Pakuan,%20saya%20ingin%20melakukan%20reservasi%20kunjungan.`}
+                href={`https://wa.me/${waNumber}?text=Halo%20Desa%20Wisata%20Karangpakuan,%20saya%20ingin%20melakukan%20reservasi%20kunjungan.`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-2 bg-[#16a34a] hover:bg-[#15803d] text-white text-xs sm:text-sm font-bold px-5 py-3.5 rounded-full shadow-lg shrink-0 transition-colors"
@@ -131,8 +130,8 @@ export function RencanakanKunjunganSection({
           {/* Kanan (5 kolom): Maps Desa Wisata Karang Pakuan */}
           <div className="lg:col-span-5 relative min-h-[380px] bg-slate-800 flex items-center justify-center">
             <iframe
-              title="Peta Desa Wisata Karang Pakuan"
-              src="https://maps.google.com/maps?q=Wisata%20Karang%20Pakuan%20Darmaraja%20Sumedang&t=&z=15&ie=UTF8&iwloc=&output=embed"
+              title="Peta Desa Wisata Karangpakuan"
+              src="https://maps.google.com/maps?q=Wisata%20Karangpakuan%20Darmaraja%20Sumedang&t=&z=15&ie=UTF8&iwloc=&output=embed"
               className="absolute inset-0 w-full h-full border-0 opacity-75"
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
@@ -145,15 +144,15 @@ export function RencanakanKunjunganSection({
               </div>
               <div>
                 <h3 className="text-lg font-bold text-white drop-shadow">
-                  Desa Wisata Karang Pakuan
+                  Desa Wisata Karangpakuan
                 </h3>
                 <p className="text-xs text-slate-200 mt-0.5">
-                  Desa Karang Pakuan, Kabupaten Sumedang, Jawa Barat
+                  Desa Karangpakuan, Kabupaten Sumedang, Jawa Barat
                 </p>
               </div>
               <div className="pt-1">
                 <a
-                  href="https://www.google.com/maps/search/?api=1&query=Wisata+Karang+Pakuan+Darmaraja+Sumedang"
+                  href="https://www.google.com/maps/search/?api=1&query=Wisata+Karangpakuan+Darmaraja+Sumedang"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 bg-white hover:bg-slate-100 text-[#0f3456] text-xs font-bold px-5 py-2.5 rounded-full shadow-md transition-colors"

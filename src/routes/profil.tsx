@@ -74,9 +74,9 @@ function ProfilPage() {
       <PageHero
         badge="PROFIL DESA WISATA"
         title="Profil Lengkap"
-        highlightedTitle="Desa Wisata Karang Pakuan"
+        highlightedTitle="Desa Wisata Karangpakuan"
         subtitle="Know the Identity, Explore the Potential"
-        description="Mengenal lebih dekat sejarah, identitas, potensi alam dan budaya, serta pengelola di balik Desa Wisata Karang Pakuan, Sumedang."
+        description="Mengenal lebih dekat sejarah, identitas, potensi alam dan budaya, serta pengelola di balik Desa Wisata KarangPakuan, Sumedang."
         imageSrc="/images/Heroimage.png"
         bottomFadeColor="#F8FAFC"
       >
@@ -89,7 +89,7 @@ function ProfilPage() {
         </a>
 
         <a
-          href={`https://wa.me/${whatsappNumber}?text=Halo%20Desa%20Wisata%20Karang%20Pakuan,%20saya%20ingin%20bertanya%20tentang%20profil%20dan%20wisata%20desa.`}
+          href={`https://wa.me/${whatsappNumber}?text=Halo%20Desa%20Wisata%20Karangpakuan,%20saya%20ingin%20bertanya%20tentang%20profil%20dan%20wisata%20desa.`}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-2 bg-[#16a34a] hover:bg-[#15803d] text-white font-sans text-sm font-semibold px-6 py-3 rounded-full shadow-lg transition-all"
@@ -119,7 +119,7 @@ function ProfilPage() {
               PROFIL DESA
             </span>
             <h2 className="text-3xl sm:text-4xl font-bold text-[#0f3456]">
-              Profil Singkat Karang Pakuan
+              Profil Singkat Karangpakuan
             </h2>
             <p className="text-sm sm:text-base text-slate-600">
               Visi, potensi, dan keunikan wilayah perbukitan serta pesisir
@@ -447,7 +447,7 @@ function ProfilPage() {
             </h2>
             <p className="text-sm sm:text-base text-slate-600">
               Eksplorasi kekayaan alam, tradisi leluhur, produk lokal, dan
-              pengalaman otentik khas Desa Wisata Karang Pakuan.
+              pengalaman otentik khas Desa Wisata Karangpakuan.
             </p>
           </div>
 
@@ -579,7 +579,7 @@ function ProfilPage() {
                 Pokdarwis &amp; Pengelola
               </h2>
               <p className="text-sm sm:text-base text-slate-600">
-                Kelompok Sadar Wisata Karang Pakuan yang mengabdi secara
+                Kelompok Sadar Wisata Karangpakuan yang mengabdi secara
                 profesional bersama pemerintah desa dan masyarakat lokal.
               </p>
             </div>
