@@ -2,23 +2,74 @@ import { createServerFn } from '@tanstack/react-start'
 import { getDrizzle } from '@/lib/bindings'
 import { DEFAULT_WHATSAPP, getWhatsappNumber } from '@/queries/shared'
 
+export interface PaketWisataExtraMeta {
+  facilities: string[]
+  commonFacilities: string[]
+  rundownUrl?: string
+  groupPrice?: string
+  groupPriceUnit?: string
+  isBarcodeImage?: boolean
+  barcodeMapUrl?: string
+  videoUrl?: string
+}
+
+export function parsePaketFacilitiesMeta(rawJson?: string | null): PaketWisataExtraMeta {
+  if (!rawJson) {
+    return { facilities: [], commonFacilities: [] }
+  }
+  try {
+    const parsed = JSON.parse(rawJson)
+    if (Array.isArray(parsed)) {
+      return {
+        facilities: parsed.map((item) => String(item)).filter(Boolean),
+        commonFacilities: [],
+      }
+    }
+    if (parsed && typeof parsed === 'object') {
+      return {
+        facilities: Array.isArray(parsed.facilities)
+          ? parsed.facilities.map((item: unknown) => String(item)).filter(Boolean)
+          : [],
+        commonFacilities: Array.isArray(parsed.commonFacilities)
+          ? parsed.commonFacilities.map((item: unknown) => String(item)).filter(Boolean)
+          : [],
+        rundownUrl: parsed.rundownUrl ? String(parsed.rundownUrl) : '',
+        groupPrice: parsed.groupPrice ? String(parsed.groupPrice) : '',
+        groupPriceUnit: parsed.groupPriceUnit ? String(parsed.groupPriceUnit) : '',
+        isBarcodeImage: Boolean(parsed.isBarcodeImage),
+        barcodeMapUrl: parsed.barcodeMapUrl ? String(parsed.barcodeMapUrl) : '',
+        videoUrl: parsed.videoUrl ? String(parsed.videoUrl) : '',
+      }
+    }
+  } catch {
+    return { facilities: [], commonFacilities: [] }
+  }
+  return { facilities: [], commonFacilities: [] }
+}
+
 export interface PaketWisataItem {
   id: number
   slug: string
   kategori_badge: string
   badge_dot_color: 'sky' | 'emerald' | 'orange'
-  sub_lokasi: string
   rating: string
   jumlah_ulasan: string
   judul: string
   deskripsi: string
+  rundown_url?: string
   durasi: string
   kapasitas: string
   harga: string
   satuan_harga: string
+  harga_kelompok?: string
+  satuan_harga_kelompok?: string
   is_populer: number
   label_highlight?: string | null
   fasilitas: string[]
+  fasilitas_umum: string[]
+  is_barcode_image: boolean
+  barcode_map_url?: string
+  video_url?: string
   image_url?: string | null
 }
 
@@ -42,14 +93,12 @@ interface PaketWisataRow {
   image_url: string | null
 }
 
-// Data Default (Fallback persis sesuai desain jika D1 belum diisi Admin)
 const defaultPaketList: PaketWisataItem[] = [
   {
     id: 1,
     slug: 'paket-karangpakuan-bites',
     kategori_badge: 'Kuliner & UMKM Lokal',
     badge_dot_color: 'sky',
-    sub_lokasi: 'Waduk Jatigede & BMD',
     rating: '4.8',
     jumlah_ulasan: '120+ ulasan',
     judul: 'Paket Karangpakuan Bites',
@@ -67,11 +116,10 @@ const defaultPaketList: PaketWisataItem[] = [
       'Wisata dan menikmati panorama alam Waduk Jatigede',
       'Pengalaman kuliner khas desa (paket nasi liwet)',
       'Pengenalan produk UMKM lokal Desa Karangpakuan',
-      'Edukasi dan pengalaman mengenal proses produksi kuliner lokal',
-      'Kesempatan mencicipi produk UMKM lokal',
-      'Area bersantai dan menikmati suasana alam',
       'Dokumentasi kegiatan bersama rombongan',
     ],
+    fasilitas_umum: ['Area Parkir', 'Toilet / WC Umum', 'Musholla'],
+    is_barcode_image: false,
     image_url: null,
   },
   {
@@ -79,7 +127,6 @@ const defaultPaketList: PaketWisataItem[] = [
     slug: 'paket-karangpakuan-budaya',
     kategori_badge: 'Ziarah & Budaya',
     badge_dot_color: 'emerald',
-    sub_lokasi: 'Kearifan Lokal Cipaku',
     rating: '4.9',
     jumlah_ulasan: '95+ ulasan',
     judul: 'Paket Karangpakuan Budaya',
@@ -94,14 +141,12 @@ const defaultPaketList: PaketWisataItem[] = [
     fasilitas: [
       'Tiket masuk wisata ODTW Basisir Muda Demang (BMD)',
       'Pemandu wisata lokal terverifikasi',
-      'Wisata dan menikmati panorama alam Waduk Jatigede',
       'Kunjungan wisata ziarah Kabuyutan Astana Gede Cipaku',
-      'Pemandu atau narasumber pengenalan sejarah dan budaya lokal',
-      'Edukasi sejarah dan asal-usul Desa Karangpakuan',
-      'Pengenalan nilai-nilai tradisi dan kearifan lokal masyarakat',
-      'Area bersantai dan menikmati suasana alam',
+      'Narasumber pengenalan sejarah dan budaya lokal',
       'Dokumentasi kegiatan bersama rombongan',
     ],
+    fasilitas_umum: ['Area Parkir', 'Toilet / WC Umum', 'Musholla'],
+    is_barcode_image: false,
     image_url: null,
   },
   {
@@ -109,7 +154,6 @@ const defaultPaketList: PaketWisataItem[] = [
     slug: 'paket-karangpakuan-edugreen',
     kategori_badge: 'Edukasi Rombongan',
     badge_dot_color: 'orange',
-    sub_lokasi: '4 Wahana Terpadu',
     rating: '5.0',
     jumlah_ulasan: '180+ ulasan',
     judul: 'Paket Karangpakuan EduGreen',
@@ -126,12 +170,11 @@ const defaultPaketList: PaketWisataItem[] = [
       'Praktik menanam bibit tanaman',
       'Praktik pemberian pakan domba dengan pendampingan peternak',
       'Praktik pemilahan dan penimbangan sampah',
-      'Lembar aktivitas siswa (Eco Worksheet)',
-      'Sertifikat peserta',
-      'Dokumentasi kegiatan bersama rombongan',
+      'Sertifikat peserta & Eco Worksheet',
       'Konsumsi atau nasi liwet dari UMKM/KWT lokal',
-      'Souvenir produk lokal atau hasil kreativitas daur ulang',
     ],
+    fasilitas_umum: ['Area Parkir Bus', 'Toilet / WC Umum', 'Musholla', 'Gazebo Istirahat'],
+    is_barcode_image: false,
     image_url: null,
   },
 ]
@@ -151,13 +194,7 @@ export const getPaketWisataPageData = createServerFn({
     const mappedPaket: PaketWisataItem[] =
       paketRes.results && paketRes.results.length > 0
         ? paketRes.results.map((row) => {
-            let parsedFasilitas: string[] = []
-            try {
-              const parsed = JSON.parse(row.fasilitas_json)
-              if (Array.isArray(parsed)) parsedFasilitas = parsed
-            } catch {
-              parsedFasilitas = []
-            }
+            const meta = parsePaketFacilitiesMeta(row.fasilitas_json)
 
             const validColor =
               row.badge_dot_color === 'emerald' ||
@@ -170,18 +207,24 @@ export const getPaketWisataPageData = createServerFn({
               slug: row.slug,
               kategori_badge: row.kategori_badge,
               badge_dot_color: validColor,
-              sub_lokasi: row.sub_lokasi,
               rating: row.rating || '4.8',
               jumlah_ulasan: row.jumlah_ulasan || '100+ ulasan',
               judul: row.judul,
               deskripsi: row.deskripsi,
+              rundown_url: meta.rundownUrl,
               durasi: row.durasi,
               kapasitas: row.kapasitas,
               harga: row.harga,
               satuan_harga: row.satuan_harga || '/ orang',
+              harga_kelompok: meta.groupPrice,
+              satuan_harga_kelompok: meta.groupPriceUnit,
               is_populer: row.is_populer ?? 0,
               label_highlight: row.label_highlight,
-              fasilitas: parsedFasilitas,
+              fasilitas: meta.facilities,
+              fasilitas_umum: meta.commonFacilities,
+              is_barcode_image: Boolean(meta.isBarcodeImage),
+              barcode_map_url: meta.barcodeMapUrl,
+              video_url: meta.videoUrl,
               image_url: row.image_url,
             }
           })

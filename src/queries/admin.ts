@@ -447,7 +447,7 @@ export const saveDestination = createServerFn({ method: 'POST' })
     return { success: true }
   })
 
-  export const deleteDestination = createServerFn({ method: 'POST' })
+export const deleteDestination = createServerFn({ method: 'POST' })
   .validator((id: number) => id)
   .handler(async ({ data: id }) => {
     assertAdmin()
@@ -509,14 +509,20 @@ export const saveTourPackage = createServerFn({ method: 'POST' })
       title: string
       slug?: string
       categoryBadge: string
-      subLocation: string
       duration: string
       capacity: string
       price: string
       priceUnit?: string
+      groupPrice?: string
+      groupPriceUnit?: string
       isPopular: number
       description: string
+      rundownUrl?: string
       facilitiesText: string
+      commonFacilitiesText?: string
+      isBarcodeImage?: boolean
+      barcodeMapUrl?: string
+      videoUrl?: string
       imageUrl?: string
     }) => data,
   )
@@ -528,23 +534,38 @@ export const saveTourPackage = createServerFn({ method: 'POST' })
       .map((s) => s.trim())
       .filter(Boolean)
 
+    const commonFacilities = (data.commonFacilitiesText || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+
+    const metaPayload = {
+      facilities:
+        facilities.length > 0 ? facilities : ['Pemandu lokal', 'Tiket masuk'],
+      commonFacilities,
+      rundownUrl: data.rundownUrl?.trim() || '',
+      groupPrice: data.groupPrice?.trim() || '',
+      groupPriceUnit: data.groupPriceUnit?.trim() || '',
+      isBarcodeImage: Boolean(data.isBarcodeImage),
+      barcodeMapUrl: data.barcodeMapUrl?.trim() || '',
+      videoUrl: data.videoUrl?.trim() || '',
+    }
+
     const payload = {
       slug:
         data.slug?.trim() ||
         `${toSlug(data.title)}-${Date.now().toString().slice(-4)}`,
       categoryBadge: data.categoryBadge,
-      subLocation: data.subLocation,
+      subLocation: 'Desa Wisata Karangpakuan',
       title: data.title,
       description: data.description,
       duration: data.duration,
       capacity: data.capacity,
       price: data.price,
-      priceUnit: data.priceUnit || '/ orang',
+      priceUnit: data.priceUnit?.trim() || '/ orang',
       isPopular: data.isPopular ? 1 : 0,
       highlightLabel: data.isPopular ? 'Terpopuler' : null,
-      facilitiesJson: JSON.stringify(
-        facilities.length > 0 ? facilities : ['Pemandu lokal', 'Tiket masuk'],
-      ),
+      facilitiesJson: JSON.stringify(metaPayload),
       imageUrl: data.imageUrl || null,
     }
 
@@ -729,10 +750,11 @@ export const deleteUploadedMedia = createServerFn({ method: 'POST' })
 
     try {
       const workerEnv = env as unknown as {
+        MEDIA?: R2Bucket
         R2_BUCKET?: R2Bucket
         BUCKET?: R2Bucket
       }
-      const bucket = workerEnv.R2_BUCKET || workerEnv.BUCKET
+      const bucket = workerEnv.MEDIA || workerEnv.R2_BUCKET || workerEnv.BUCKET
 
       if (bucket) {
         const cleanPath = url.split('?')[0]

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createFileRoute, useRouter } from '@tanstack/react-router'
+import { parsePaketFacilitiesMeta } from '@/queries/paket-wisata'
 import {
   Lock,
   LogOut,
@@ -385,6 +386,105 @@ function ImageUploaderField({
   )
 }
 
+function FileOrLinkUploaderField({
+  label,
+  value,
+  onChange,
+  accept,
+  placeholder = 'URL file atau unggah ke R2...',
+  helperText,
+}: {
+  label: string
+  value: string
+  onChange: (url: string) => void
+  accept: string
+  placeholder?: string
+  helperText?: string
+}) {
+  const [uploading, setUploading] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    setUploading(true)
+    try {
+      const formData = new FormData()
+      formData.append('file', file)
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      })
+      const json = (await res.json()) as { url?: string; error?: string }
+      if (res.ok && json.url) {
+        onChange(json.url)
+      } else {
+        alert(json.error || 'Gagal mengunggah file')
+      }
+    } catch {
+      alert('Terjadi kesalahan saat mengunggah file')
+    } finally {
+      setUploading(false)
+      e.target.value = ''
+    }
+  }
+
+  const handleRemove = async () => {
+    if (!value) return
+    setDeleting(true)
+    try {
+      if (value.includes('/api/media/')) {
+        await deleteUploadedMedia({ data: value })
+      }
+    } finally {
+      onChange('')
+      setDeleting(false)
+    }
+  }
+
+  return (
+    <div className="space-y-1.5">
+      <label className="block text-xs font-bold text-slate-700">{label}</label>
+      <div className="flex flex-col sm:flex-row gap-2">
+        <input
+          type="text"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          className="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-xs focus:border-[#0f3456] focus:outline-none bg-white"
+        />
+        <label className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[#0f3456] text-xs font-semibold cursor-pointer transition-colors shrink-0">
+          <Upload className="w-3.5 h-3.5" />
+          <span>{uploading ? 'Mengunggah...' : 'Upload R2'}</span>
+          <input
+            type="file"
+            accept={accept}
+            onChange={handleFileChange}
+            disabled={uploading || deleting}
+            className="hidden"
+          />
+        </label>
+        {value && (
+          <button
+            type="button"
+            title="Hapus file"
+            disabled={deleting}
+            onClick={handleRemove}
+            className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-600 text-xs font-semibold cursor-pointer shrink-0"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>{deleting ? '...' : 'Hapus'}</span>
+          </button>
+        )}
+      </div>
+      {helperText && (
+        <p className="text-[11px] text-slate-400">{helperText}</p>
+      )}
+    </div>
+  )
+}
+
 function AdminDashboardPage() {
   const data = Route.useLoaderData()
   const router = useRouter()
@@ -524,14 +624,20 @@ function AdminDashboardPage() {
     title: '',
     slug: '',
     categoryBadge: 'EDUKASI & ALAM',
-    subLocation: 'Basisir Muda Demang',
     duration: '1 Hari (08.00 – 16.00)',
     capacity: 'Min. 10 Orang',
     price: 'Rp85.000',
     priceUnit: '/ orang',
+    groupPrice: '',
+    groupPriceUnit: '/ kelompok',
     isPopular: 0,
     description: '',
+    rundownUrl: '',
     facilitiesText: 'Pemandu lokal, Tiket masuk, Makan siang liwet, Dokumentasi',
+    commonFacilitiesText: 'Area Parkir, Toilet / WC Umum, Musholla',
+    isBarcodeImage: false,
+    barcodeMapUrl: '',
+    videoUrl: '',
     imageUrl: '',
   }
   const [paketForm, setPaketForm] = useState(emptyPaketForm)
@@ -2085,7 +2191,7 @@ function AdminDashboardPage() {
                 notify('Paket wisata berhasil disimpan!')
                 await router.invalidate()
               }}
-              className="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-6 space-y-4 self-start"
+              className="lg:col-span-6 bg-white rounded-3xl border border-slate-200 p-6 space-y-4 self-start"
             >
               <h2 className="text-lg font-extrabold text-[#0f3456]">
                 {paketForm.id ? 'Edit Paket Wisata' : 'Tambah Paket Wisata'}
@@ -2101,30 +2207,33 @@ function AdminDashboardPage() {
                   onChange={(e) =>
                     setPaketForm({ ...paketForm, title: e.target.value })
                   }
+                  placeholder="Contoh: Paket Half-Day Karangpakuan"
                   className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
                 />
               </div>
 
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">
+                  Badge Kategori
+                </label>
+                <input
+                  required
+                  value={paketForm.categoryBadge}
+                  onChange={(e) =>
+                    setPaketForm({
+                      ...paketForm,
+                      categoryBadge: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                />
+              </div>
+
+              {/* Harga Utama & Satuan */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-700">
-                    Badge Kategori
-                  </label>
-                  <input
-                    required
-                    value={paketForm.categoryBadge}
-                    onChange={(e) =>
-                      setPaketForm({
-                        ...paketForm,
-                        categoryBadge: e.target.value,
-                      })
-                    }
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700">
-                    Harga
+                    Harga Utama
                   </label>
                   <input
                     required
@@ -2132,8 +2241,64 @@ function AdminDashboardPage() {
                     onChange={(e) =>
                       setPaketForm({ ...paketForm, price: e.target.value })
                     }
+                    placeholder="Rp85.000"
                     className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
                   />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">
+                    Satuan Harga Utama
+                  </label>
+                  <input
+                    required
+                    value={paketForm.priceUnit}
+                    onChange={(e) =>
+                      setPaketForm({ ...paketForm, priceUnit: e.target.value })
+                    }
+                    placeholder="/ orang"
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                  />
+                </div>
+              </div>
+
+              {/* Harga Kelompok / Alternatif (Opsional) */}
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+                <p className="text-[11px] font-extrabold text-[#0f3456]">
+                  Harga Kelompok / Paket Alternatif (Opsional)
+                </p>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-slate-600">
+                      Nominal Harga
+                    </label>
+                    <input
+                      value={paketForm.groupPrice}
+                      onChange={(e) =>
+                        setPaketForm({
+                          ...paketForm,
+                          groupPrice: e.target.value,
+                        })
+                      }
+                      placeholder="Contoh: Rp750.000"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-slate-600">
+                      Satuan (Bebas)
+                    </label>
+                    <input
+                      value={paketForm.groupPriceUnit}
+                      onChange={(e) =>
+                        setPaketForm({
+                          ...paketForm,
+                          groupPriceUnit: e.target.value,
+                        })
+                      }
+                      placeholder="/ kelompok (10 org)"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -2168,25 +2333,11 @@ function AdminDashboardPage() {
 
               <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-700">
-                  Sub Lokasi
-                </label>
-                <input
-                  required
-                  value={paketForm.subLocation}
-                  onChange={(e) =>
-                    setPaketForm({ ...paketForm, subLocation: e.target.value })
-                  }
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700">
                   Deskripsi Paket
                 </label>
                 <textarea
                   required
-                  rows={3}
+                  rows={4}
                   value={paketForm.description}
                   onChange={(e) =>
                     setPaketForm({ ...paketForm, description: e.target.value })
@@ -2195,9 +2346,21 @@ function AdminDashboardPage() {
                 />
               </div>
 
+              {/* Input Rundown Kegiatan (PDF / Word) */}
+              <FileOrLinkUploaderField
+                label="File Rundown Kegiatan (PDF / Word .doc / .docx — Opsional)"
+                value={paketForm.rundownUrl}
+                accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                placeholder="Unggah file PDF/Word rundown atau tempel link..."
+                helperText="Jika diisi, tombol 'Buka Rundown Acara' akan muncul di bawah deskripsi paket."
+                onChange={(url) =>
+                  setPaketForm({ ...paketForm, rundownUrl: url })
+                }
+              />
+
               <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-700">
-                  Fasilitas (pisahkan dengan koma)
+                  Fasilitas Lengkap (pisahkan dengan koma)
                 </label>
                 <input
                   required
@@ -2212,7 +2375,24 @@ function AdminDashboardPage() {
                 />
               </div>
 
-              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">
+                  Fasilitas Umum (pisahkan dengan koma)
+                </label>
+                <input
+                  value={paketForm.commonFacilitiesText}
+                  onChange={(e) =>
+                    setPaketForm({
+                      ...paketForm,
+                      commonFacilitiesText: e.target.value,
+                    })
+                  }
+                  placeholder="Contoh: Area Parkir, Toilet, Masjid / Musholla, Gazebo"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+                />
+              </div>
+
+              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={paketForm.isPopular === 1}
@@ -2227,14 +2407,74 @@ function AdminDashboardPage() {
               </label>
 
               <ImageUploaderField
-                label="Foto Paket Wisata"
+                label="Foto / Gambar QR Code Paket Wisata"
                 value={paketForm.imageUrl}
+                accept="image/*"
                 onChange={(url) =>
                   setPaketForm({ ...paketForm, imageUrl: url })
                 }
               />
 
-              <div className="flex gap-2">
+              {/* Opsi Keterangan QR Code / Barcode & Link Maps Detail Destinasi */}
+              <div className="p-3.5 rounded-2xl bg-sky-50/70 border border-sky-200/80 space-y-2.5">
+                <label className="flex items-start gap-2.5 text-xs cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={paketForm.isBarcodeImage}
+                    onChange={(e) =>
+                      setPaketForm({
+                        ...paketForm,
+                        isBarcodeImage: e.target.checked,
+                      })
+                    }
+                    className="mt-0.5 accent-[#0f3456]"
+                  />
+                  <div>
+                    <span className="font-bold text-[#0f3456] block">
+                      Gambar di atas adalah QR Code / Barcode Rute Destinasi
+                      (Opsional)
+                    </span>
+                    <span className="text-[11px] text-slate-500">
+                      Centang jika gambar paket berupa QR Code agar muncul
+                      panduan scan &amp; tombol link detail rute/maps.
+                    </span>
+                  </div>
+                </label>
+
+                {paketForm.isBarcodeImage && (
+                  <div className="space-y-1 pt-1">
+                    <label className="text-[11px] font-bold text-slate-700">
+                      Link Detail Destinasi / Google Maps
+                    </label>
+                    <input
+                      type="url"
+                      value={paketForm.barcodeMapUrl}
+                      onChange={(e) =>
+                        setPaketForm({
+                          ...paketForm,
+                          barcodeMapUrl: e.target.value,
+                        })
+                      }
+                      placeholder="https://maps.google.com/... atau link itinerary QR"
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs bg-white"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Opsi Video Tutorial Paket Wisata */}
+              <FileOrLinkUploaderField
+                label="Video Tutorial / Panduan Paket (Opsional — Upload R2 atau Link Video)"
+                value={paketForm.videoUrl}
+                accept="video/*"
+                placeholder="Unggah file video (.mp4) atau tempel link YouTube / video..."
+                helperText="Jika diisi, tombol 'Tonton Video Tutorial' akan muncul dan diputar via popup modal."
+                onChange={(url) =>
+                  setPaketForm({ ...paketForm, videoUrl: url })
+                }
+              />
+
+              <div className="flex gap-2 pt-1">
                 <button
                   type="submit"
                   disabled={saving}
@@ -2258,64 +2498,96 @@ function AdminDashboardPage() {
               </div>
             </form>
 
-            <div className="lg:col-span-7 space-y-3">
-              {data.packages.map((item) => (
-                <div
-                  key={item.id}
-                  className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-4"
-                >
-                  <div className="min-w-0">
-                    <span className="text-[10px] font-bold text-[#ea7c1d] uppercase">
-                      {item.categoryBadge} • {item.price} {item.priceUnit}
-                    </span>
-                    <h3 className="text-sm font-bold text-[#0f3456] truncate">
-                      {item.title}
-                    </h3>
-                    <p className="text-xs text-slate-500 truncate">
-                      {item.description}
-                    </p>
+            <div className="lg:col-span-6 space-y-3">
+              {data.packages.map((item) => {
+                const meta = parsePaketFacilitiesMeta(item.facilitiesJson)
+                return (
+                  <div
+                    key={item.id}
+                    className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-4"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <span className="text-[10px] font-bold text-[#ea7c1d] uppercase">
+                        {item.categoryBadge} • {item.price} {item.priceUnit}
+                        {meta.groupPrice
+                          ? ` | ${meta.groupPrice} ${meta.groupPriceUnit || ''}`
+                          : ''}
+                      </span>
+                      <h3 className="text-sm font-bold text-[#0f3456] truncate">
+                        {item.title}
+                      </h3>
+                      <p className="text-xs text-slate-500 truncate">
+                        {item.description}
+                      </p>
+                      <div className="flex flex-wrap gap-1.5 pt-0.5">
+                        {meta.rundownUrl && (
+                          <span className="px-2 py-0.5 rounded bg-sky-50 text-sky-700 text-[10px] font-semibold">
+                            Rundown Terlampir
+                          </span>
+                        )}
+                        {meta.isBarcodeImage && (
+                          <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold">
+                            QR Code + Maps
+                          </span>
+                        )}
+                        {meta.videoUrl && (
+                          <span className="px-2 py-0.5 rounded bg-orange-50 text-[#ea7c1d] text-[10px] font-semibold">
+                            Video Tutorial
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const parsedMeta = parsePaketFacilitiesMeta(
+                            item.facilitiesJson,
+                          )
+                          setPaketForm({
+                            id: item.id,
+                            title: item.title,
+                            slug: item.slug,
+                            categoryBadge: item.categoryBadge,
+                            duration: item.duration,
+                            capacity: item.capacity,
+                            price: item.price,
+                            priceUnit: item.priceUnit || '/ orang',
+                            groupPrice: parsedMeta.groupPrice || '',
+                            groupPriceUnit:
+                              parsedMeta.groupPriceUnit || '/ kelompok',
+                            isPopular: item.isPopular ?? 0,
+                            description: item.description,
+                            rundownUrl: parsedMeta.rundownUrl || '',
+                            facilitiesText: parsedMeta.facilities.join(', '),
+                            commonFacilitiesText:
+                              parsedMeta.commonFacilities.join(', '),
+                            isBarcodeImage: Boolean(parsedMeta.isBarcodeImage),
+                            barcodeMapUrl: parsedMeta.barcodeMapUrl || '',
+                            videoUrl: parsedMeta.videoUrl || '',
+                            imageUrl: item.imageUrl || '',
+                          })
+                        }}
+                        className="p-2 rounded-lg bg-sky-50 text-[#0f3456] hover:bg-sky-100 cursor-pointer"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!confirm('Hapus paket wisata ini?')) return
+                          await deleteTourPackage({ data: item.id })
+                          notify('Paket wisata dihapus')
+                          await router.invalidate()
+                        }}
+                        className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setPaketForm({
-                          id: item.id,
-                          title: item.title,
-                          slug: item.slug,
-                          categoryBadge: item.categoryBadge,
-                          subLocation: item.subLocation,
-                          duration: item.duration,
-                          capacity: item.capacity,
-                          price: item.price,
-                          priceUnit: item.priceUnit || '/ orang',
-                          isPopular: item.isPopular ?? 0,
-                          description: item.description,
-                          facilitiesText: item.facilitiesJson
-                            ? JSON.parse(item.facilitiesJson).join(', ')
-                            : '',
-                          imageUrl: item.imageUrl || '',
-                        })
-                      }
-                      className="p-2 rounded-lg bg-sky-50 text-[#0f3456] hover:bg-sky-100 cursor-pointer"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (!confirm('Hapus paket wisata ini?')) return
-                        await deleteTourPackage({ data: item.id })
-                        notify('Paket wisata dihapus')
-                        await router.invalidate()
-                      }}
-                      className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           </div>
         )}

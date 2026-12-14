@@ -1,8 +1,8 @@
+import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import {
   ChevronDown,
   ChevronRight,
-  Star,
   Clock,
   Users,
   Check,
@@ -15,6 +15,12 @@ import {
   CalendarCheck,
   CreditCard,
   Flag,
+  FileText,
+  QrCode,
+  MapPin,
+  Play,
+  X,
+  ExternalLink,
 } from 'lucide-react'
 import { PageHero } from '@/components/PageHero'
 import {
@@ -129,6 +135,41 @@ const reservationSteps = [
   },
 ]
 
+function getYoutubeEmbedUrl(url: string): string | null {
+  try {
+    const parsed = new URL(url)
+    if (parsed.hostname.includes('youtu.be')) {
+      const id = parsed.pathname.replace('/', '')
+      return id ? `https://www.youtube.com/embed/${id}?autoplay=1` : null
+    }
+    if (parsed.hostname.includes('youtube.com')) {
+      if (parsed.pathname.startsWith('/shorts/')) {
+        const id = parsed.pathname.split('/shorts/')[1]?.split('/')[0]
+        return id ? `https://www.youtube.com/embed/${id}?autoplay=1` : null
+      }
+      const v = parsed.searchParams.get('v')
+      return v ? `https://www.youtube.com/embed/${v}?autoplay=1` : null
+    }
+  } catch {
+    return null
+  }
+  return null
+}
+
+function getRundownOpenHref(url: string): string {
+  const lower = url.toLowerCase().split('?')[0]
+  if (lower.endsWith('.doc') || lower.endsWith('.docx')) {
+    const fullUrl =
+      typeof window !== 'undefined' && url.startsWith('/')
+        ? `${window.location.origin}${url}`
+        : url
+    if (fullUrl.startsWith('http://') || fullUrl.startsWith('https://')) {
+      return `https://docs.google.com/gview?url=${encodeURIComponent(fullUrl)}&embedded=false`
+    }
+  }
+  return url
+}
+
 export const Route = createFileRoute('/paket-wisata')({
   loader: async () => await getPaketWisataPageData(),
   component: PaketWisataPage,
@@ -136,6 +177,8 @@ export const Route = createFileRoute('/paket-wisata')({
 
 function PaketWisataPage() {
   const { whatsappNumber, paketList } = Route.useLoaderData()
+  const [activeVideoPaket, setActiveVideoPaket] =
+    useState<PaketWisataItem | null>(null)
 
   const getDotColorClass = (color: PaketWisataItem['badge_dot_color']) => {
     switch (color) {
@@ -204,7 +247,7 @@ function PaketWisataPage() {
         </a>
       </PageHero>
 
-      {/* 2. PILIHAN PAKET WISATA KARANG PAKUAN + RINCIAN 4 WAHANA */}
+      {/* 2. PILIHAN PAKET WISATA KARANG PAKUAN (TATA LETAK HORIZONTAL PER KARTU) */}
       <section
         id="pilihan-paket"
         className="pt-8 pb-8 bg-[#F8FAFC] scroll-mt-20"
@@ -232,8 +275,8 @@ function PaketWisataPage() {
             </div>
           </div>
 
-          {/* 3 Kartu Paket Wisata */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+          {/* Daftar Kartu Paket Wisata Horizontal (Foto Kiri Ukuran Utuh, Detail di Kanan) */}
+          <div className="space-y-7">
             {paketList.map((paket) => {
               const isPopuler = paket.is_populer === 1
               const waText = encodeURIComponent(
@@ -243,35 +286,24 @@ function PaketWisataPage() {
               return (
                 <div
                   key={paket.id}
-                  className={`relative bg-white rounded-3xl overflow-hidden flex flex-col justify-between transition-all ${
+                  className={`relative bg-white rounded-3xl overflow-hidden transition-all ${
                     isPopuler
                       ? 'border-2 border-[#ea7c1d] shadow-xl'
                       : 'border border-slate-200/80 shadow-sm hover:shadow-md'
                   }`}
                 >
-                  <div>
-                    {/* Area Media / Header Gelap Kartu */}
-                    <div className="relative h-56 bg-[#06090e] p-4 flex flex-col justify-between overflow-hidden">
-                      {paket.image_url ? (
-                        <img
-                          src={paket.image_url}
-                          alt={paket.judul}
-                          className="absolute inset-0 w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className="absolute inset-0 bg-gradient-to-br from-[#0d131f] via-[#06090e] to-[#020306]" />
-                      )}
+                  {/* Pita POPULER di Pojok Kanan Atas */}
+                  {isPopuler && (
+                    <div className="absolute top-5 -right-10 w-36 bg-[#ea7c1d] text-white text-[10px] font-extrabold tracking-widest uppercase text-center py-1 rotate-45 shadow-md z-20">
+                      POPULER
+                    </div>
+                  )}
 
-                      {/* Pita POPULER di Pojok Kanan Atas */}
-                      {isPopuler && (
-                        <div className="absolute top-5 -right-10 w-36 bg-[#ea7c1d] text-white text-[10px] font-extrabold tracking-widest uppercase text-center py-1 rotate-45 shadow-md z-20">
-                          POPULER
-                        </div>
-                      )}
-
-                      {/* Badge Kategori Atas */}
-                      <div className="relative z-10 flex items-center justify-between">
-                        <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white text-[#0f3456] text-[11px] font-bold shadow-xs">
+                  <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+                    {/* KOLOM KIRI: FOTO / QR CODE UKURAN ASLI UTUH (TIDAK TERPOTONG) */}
+                    <div className="lg:col-span-5 bg-slate-100/90 border-b lg:border-b-0 lg:border-r border-slate-200/80 p-5 sm:p-6 flex flex-col justify-between gap-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white text-[#0f3456] text-xs font-bold shadow-2xs border border-slate-200/70">
                           <span
                             className={`w-2 h-2 rounded-full ${getDotColorClass(
                               paket.badge_dot_color,
@@ -279,142 +311,253 @@ function PaketWisataPage() {
                           />
                           <span>{paket.kategori_badge}</span>
                         </span>
-                      </div>
 
-                      {/* Sub-lokasi & Rating Bawah */}
-                      <div className="relative z-10 flex items-center justify-between gap-2 text-xs">
-                        {isPopuler && paket.label_highlight ? (
+                        {isPopuler && paket.label_highlight && (
                           <span className="px-2.5 py-1 rounded-md bg-[#ea7c1d] text-white font-bold text-[11px]">
                             {paket.label_highlight}
                           </span>
-                        ) : (
-                          <span className="text-slate-200 font-medium">
-                            {paket.sub_lokasi}
-                          </span>
                         )}
+                      </div>
 
-                        <span className="inline-flex items-center gap-1 text-white font-bold">
-                          <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                          <span>{paket.rating}</span>
-                          <span className="text-slate-400 font-normal">
-                            ({paket.jumlah_ulasan})
-                          </span>
-                        </span>
+                      {/* Gambar ditampilkan dengan ukuran proporsional aslinya (w-full h-auto object-contain) */}
+                      <div className="flex-1 flex items-center justify-center my-auto">
+                        {paket.image_url ? (
+                          <img
+                            src={paket.image_url}
+                            alt={paket.judul}
+                            className="w-full h-auto max-h-[520px] object-contain rounded-2xl shadow-sm bg-white"
+                          />
+                        ) : (
+                          <div className="w-full min-h-[260px] rounded-2xl bg-gradient-to-br from-[#0d131f] via-[#06090e] to-[#020306] flex flex-col items-center justify-center p-6 text-center text-slate-300">
+                            <Compass className="w-10 h-10 text-sky-400 mb-2 opacity-80" />
+                            <p className="text-xs font-semibold">
+                              {paket.judul}
+                            </p>
+                          </div>
+                        )}
                       </div>
                     </div>
 
-                    {/* Isi Detail Paket */}
-                    <div className="p-6 space-y-5">
-                      <div className="space-y-2">
-                        <h3 className="text-xl font-extrabold text-[#0f3456]">
-                          {paket.judul}
-                        </h3>
-                        <p className="text-xs text-slate-600 leading-relaxed">
-                          {paket.deskripsi}
-                        </p>
-                      </div>
+                    {/* KOLOM KANAN: SELURUH KETERANGAN, RUNDOWN, FASILITAS, QR/MAPS, VIDEO & HARGA */}
+                    <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between space-y-6">
+                      <div className="space-y-5">
+                        {/* Judul & Deskripsi */}
+                        <div className="space-y-2.5 pr-6">
+                          <h3 className="text-2xl sm:text-3xl font-extrabold text-[#0f3456]">
+                            {paket.judul}
+                          </h3>
+                          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line">
+                            {paket.deskripsi}
+                          </p>
 
-                      {/* Info Durasi & Kapasitas Grup */}
-                      <div className="py-3.5 border-y border-slate-100 space-y-2 text-xs">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-2 text-slate-400">
-                            <Clock
-                              className={`w-3.5 h-3.5 ${
-                                isPopuler ? 'text-[#ea7c1d]' : 'text-slate-400'
-                              }`}
-                            />
-                            <span>Durasi Wisata</span>
-                          </span>
-                          <span className="font-bold text-[#0f3456] text-right">
-                            {paket.durasi}
-                          </span>
+                          {/* Tombol Buka Rundown Acara (PDF / Word) jika diinput Admin */}
+                          {paket.rundown_url && (
+                            <div className="pt-1.5">
+                              <a
+                                href={getRundownOpenHref(paket.rundown_url)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[#0f3456] text-xs font-bold transition-colors"
+                              >
+                                <FileText className="w-4 h-4 text-sky-600 shrink-0" />
+                                <span>Buka Rundown Acara</span>
+                                <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
+                              </a>
+                            </div>
+                          )}
                         </div>
 
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-2 text-slate-400">
-                            <Users
-                              className={`w-3.5 h-3.5 ${
-                                isPopuler ? 'text-[#ea7c1d]' : 'text-slate-400'
-                              }`}
-                            />
-                            <span>Kapasitas Grup</span>
-                          </span>
-                          <span className="font-bold text-[#0f3456] text-right">
-                            {paket.kapasitas}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Daftar Fasilitas Lengkap Termasuk */}
-                      <div className="space-y-2.5">
-                        <p className="text-[10px] font-extrabold tracking-wider uppercase text-slate-400">
-                          FASILITAS LENGKAP TERMASUK
-                        </p>
-                        <ul className="space-y-2">
-                          {paket.fasilitas.map((fas, idx) => (
-                            <li
-                              key={idx}
-                              className="flex items-start gap-2 text-xs text-slate-600 leading-snug"
-                            >
-                              <Check
-                                className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${
+                        {/* Info Durasi & Kapasitas Grup */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 py-3.5 px-4 rounded-2xl bg-slate-50/90 border border-slate-200/70 text-xs">
+                          <div className="flex items-center justify-between sm:justify-start gap-2.5">
+                            <span className="inline-flex items-center gap-1.5 text-slate-500">
+                              <Clock
+                                className={`w-4 h-4 ${
                                   isPopuler
                                     ? 'text-[#ea7c1d]'
-                                    : 'text-emerald-600'
+                                    : 'text-[#0f3456]'
                                 }`}
                               />
-                              <span>{fas}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
-                  </div>
+                              <span>Durasi:</span>
+                            </span>
+                            <span className="font-bold text-[#0f3456]">
+                              {paket.durasi}
+                            </span>
+                          </div>
 
-                  {/* Footer Kartu: Harga & Tombol Pesan Sekarang */}
-                  <div className="p-6 pt-0 space-y-3.5">
-                    <div
-                      className={`rounded-2xl px-4 py-3 flex items-center justify-between ${
-                        isPopuler
-                          ? 'bg-orange-50/80 border border-orange-200/80'
-                          : 'bg-slate-50 border border-slate-200/70'
-                      }`}
-                    >
-                      <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
-                        <Tag
-                          className={`w-3.5 h-3.5 ${
-                            isPopuler ? 'text-[#ea7c1d]' : 'text-slate-400'
-                          }`}
-                        />
-                        <span>Mulai dari</span>
-                      </span>
-                      <div className="text-right">
-                        <span
-                          className={`text-lg font-extrabold ${
-                            isPopuler ? 'text-[#ea7c1d]' : 'text-[#0f3456]'
+                          <div className="flex items-center justify-between sm:justify-start gap-2.5">
+                            <span className="inline-flex items-center gap-1.5 text-slate-500">
+                              <Users
+                                className={`w-4 h-4 ${
+                                  isPopuler
+                                    ? 'text-[#ea7c1d]'
+                                    : 'text-[#0f3456]'
+                                }`}
+                              />
+                              <span>Kapasitas:</span>
+                            </span>
+                            <span className="font-bold text-[#0f3456]">
+                              {paket.kapasitas}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Grid Fasilitas Lengkap & Fasilitas Umum */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                          {/* Fasilitas Lengkap Termasuk */}
+                          <div className="space-y-2.5">
+                            <p className="text-[11px] font-extrabold tracking-wider uppercase text-slate-400">
+                              FASILITAS LENGKAP TERMASUK
+                            </p>
+                            <ul className="space-y-2">
+                              {paket.fasilitas.map((fas, idx) => (
+                                <li
+                                  key={idx}
+                                  className="flex items-start gap-2 text-xs text-slate-700 leading-snug"
+                                >
+                                  <Check
+                                    className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${
+                                      isPopuler
+                                        ? 'text-[#ea7c1d]'
+                                        : 'text-emerald-600'
+                                    }`}
+                                  />
+                                  <span>{fas}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+
+                          {/* Fasilitas Umum (Poin-poin) */}
+                          {paket.fasilitas_umum.length > 0 && (
+                            <div className="space-y-2.5">
+                              <p className="text-[11px] font-extrabold tracking-wider uppercase text-slate-400">
+                                FASILITAS UMUM
+                              </p>
+                              <ul className="space-y-2">
+                                {paket.fasilitas_umum.map((umum, idx) => (
+                                  <li
+                                    key={idx}
+                                    className="flex items-start gap-2 text-xs text-slate-700 leading-snug"
+                                  >
+                                    <Check className="w-3.5 h-3.5 shrink-0 mt-0.5 text-sky-600" />
+                                    <span>{umum}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Keterangan Opsional: Scan Barcode QR pada Gambar Samping & Link Maps Detail Destinasi */}
+                        {paket.is_barcode_image && (
+                          <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="flex items-start gap-3">
+                              <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
+                                <QrCode className="w-5 h-5" />
+                              </div>
+                              <p className="text-xs text-slate-700 leading-relaxed">
+                                Scan QR Code pada gambar di samping atau klik
+                                tombol berikut untuk detail destinasi paket
+                                wisata.
+                              </p>
+                            </div>
+
+                            {paket.barcode_map_url && (
+                              <a
+                                href={paket.barcode_map_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition-colors shrink-0"
+                              >
+                                <MapPin className="w-3.5 h-3.5" />
+                                <span>Buka Detail Rute / Maps</span>
+                              </a>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Tombol Opsional: Video Tutorial Paket Wisata (Modal Popup) */}
+                        {paket.video_url && (
+                          <div>
+                            <button
+                              type="button"
+                              onClick={() => setActiveVideoPaket(paket)}
+                              className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-orange-50 hover:bg-orange-100 border border-orange-200 text-[#0f3456] text-xs font-bold transition-colors cursor-pointer"
+                            >
+                              <span className="w-6 h-6 rounded-full bg-[#ea7c1d] text-white flex items-center justify-center shrink-0">
+                                <Play className="w-3 h-3 fill-white ml-0.5" />
+                              </span>
+                              <span>Tonton Video Tutorial Paket</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Footer Kartu: Harga Utama + Harga Kelompok Opsional & Tombol Pesan Sekarang */}
+                      <div className="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div
+                          className={`flex-1 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 ${
+                            isPopuler
+                              ? 'bg-orange-50/80 border border-orange-200/80'
+                              : 'bg-slate-50 border border-slate-200/70'
                           }`}
                         >
-                          {paket.harga}
-                        </span>
-                        <span className="text-[11px] text-slate-400 ml-1">
-                          {paket.satuan_harga}
-                        </span>
+                          <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 font-medium">
+                            <Tag
+                              className={`w-3.5 h-3.5 ${
+                                isPopuler ? 'text-[#ea7c1d]' : 'text-slate-400'
+                              }`}
+                            />
+                            <span>Mulai dari</span>
+                          </span>
+
+                          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-right">
+                            <div>
+                              <span
+                                className={`text-lg sm:text-xl font-extrabold ${
+                                  isPopuler
+                                    ? 'text-[#ea7c1d]'
+                                    : 'text-[#0f3456]'
+                                }`}
+                              >
+                                {paket.harga}
+                              </span>
+                              <span className="text-xs text-slate-500 ml-1">
+                                {paket.satuan_harga}
+                              </span>
+                            </div>
+
+                            {paket.harga_kelompok && (
+                              <div className="pl-3 border-l border-slate-300/80">
+                                <span className="text-sm sm:text-base font-extrabold text-[#0f3456]">
+                                  {paket.harga_kelompok}
+                                </span>
+                                {paket.satuan_harga_kelompok && (
+                                  <span className="text-xs text-slate-500 ml-1">
+                                    {paket.satuan_harga_kelompok}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        <a
+                          href={`https://wa.me/${whatsappNumber}?text=${waText}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={`inline-flex items-center justify-center gap-1.5 py-3.5 px-7 rounded-full text-xs sm:text-sm font-bold text-white shadow-sm transition-colors shrink-0 ${
+                            isPopuler
+                              ? 'bg-[#ea7c1d] hover:bg-[#d66d12]'
+                              : 'bg-[#0f3456] hover:bg-[#09223a]'
+                          }`}
+                        >
+                          <span>Pesan Sekarang</span>
+                          <ChevronRight className="w-4 h-4" />
+                        </a>
                       </div>
                     </div>
-
-                    <a
-                      href={`https://wa.me/${whatsappNumber}?text=${waText}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`w-full inline-flex items-center justify-center gap-1.5 py-3 px-5 rounded-full text-xs sm:text-sm font-bold text-white shadow-sm transition-colors ${
-                        isPopuler
-                          ? 'bg-[#ea7c1d] hover:bg-[#d66d12]'
-                          : 'bg-[#0f3456] hover:bg-[#09223a]'
-                      }`}
-                    >
-                      <span>Pesan Sekarang</span>
-                      <ChevronRight className="w-4 h-4" />
-                    </a>
                   </div>
                 </div>
               )
@@ -614,6 +757,57 @@ function PaketWisataPage() {
           </div>
         </div>
       </section>
+
+      {/* MODAL LIGHTBOX PEMUTAR VIDEO TUTORIAL PAKET WISATA */}
+      {activeVideoPaket && activeVideoPaket.video_url && (
+        <div
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setActiveVideoPaket(null)}
+        >
+          <div
+            className="relative w-full max-w-3xl bg-[#0b192c] rounded-3xl overflow-hidden border border-white/15 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
+              <div>
+                <h3 className="text-base font-bold text-white">
+                  Video Tutorial — {activeVideoPaket.judul}
+                </h3>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  {activeVideoPaket.kategori_badge}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveVideoPaket(null)}
+                className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
+                aria-label="Tutup video"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="aspect-video w-full bg-black flex items-center justify-center">
+              {getYoutubeEmbedUrl(activeVideoPaket.video_url) ? (
+                <iframe
+                  src={getYoutubeEmbedUrl(activeVideoPaket.video_url) || ''}
+                  title={`Video Tutorial ${activeVideoPaket.judul}`}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  className="w-full h-full border-0"
+                />
+              ) : (
+                <video
+                  src={activeVideoPaket.video_url}
+                  controls
+                  autoPlay
+                  className="w-full h-full object-contain"
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
